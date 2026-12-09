@@ -31,7 +31,9 @@ Optional, but highly recommended too:
   
 - [R programming in one hour - a crash course for beginners - R Programming 101 - YouTube](https://www.youtube.com/watch?v=eR-XRSKsuR4&t=176s)   
 - [Python Full Course for Beginners - Programming with Mosh - YouTube](https://www.youtube.com/watch?v=K5KVEU3aaeQ)   
-  
+
+<br> 
+
 > [!NOTE]  
 > This guide was developed and tested on macOS running on Intel processors. Users on Apple Silicon (M1/M2/…/M5) or Linux systems may need to adapt certain steps.
   
@@ -531,8 +533,12 @@ chrY	253742	255091	ENST00000431238.7_PAR_Y	0	+	255091	255091	0	2	104,155,	0,1194
 chrX	253742	255091	ENST00000431238.7	0	+	255091	255091	0	2	104,155,	0,1194,
 ```
 
+<br>
+
 > [!IMPORTANT]  
 > It's advisable to have two versions of the **BED12** file: one with and the other without the prefix "**chr**". This is because the chromosome naming must match between the HISAT2 alignment file (`.bam`) and the annotation file (**BED12**). Also, the "chrM", "chrX" and "chrY" should change to "MT", "X" and "Y", respectively.  
+
+<br> 
 
 ### 3. Create a **BED12** file without the prefix "**chr**" and replaced "**chrM**" to "**MT**"
 
@@ -561,9 +567,13 @@ Y	253742	255091	ENST00000431238.7_PAR_Y	0	+	255091	255091	0	2	104,155,	0,1194,
 X	253742	255091	ENST00000431238.7	0	+	255091	255091	0	2	104,155,	0,1194,
 ```
 
+<br> 
+
 > [!NOTE]  
 > The **BED12** file will be used later in **Part II** of the tutorial to determine library strandedness before read quantification.  
-  
+
+<br>
+
 ### 4. Verify whether **BED12** file has empty lines (rows)
 
 For some bioinformatic tools, the presence of empty lines in the **BED12** file might stop any analysis.
@@ -650,7 +660,7 @@ Bulk_rnaseq/
 
 Congratulations if you have reached the end of **PART I** ! 🤓 👍🏾  
 
-Continue to the 👉 [Part II – Preprocessing & Secondary analysis](README_Part2-3_preprocess_secanalysis_bulkrnaseq.md), where you'll start with the quality control (QC), trimming and filtering of reads followed by alignment analysis till the generation of raw counts tables. For this, bash and nextflow scripting will be used and explained step-by-step.
+Continue to the 👉 [Part II – Preprocessing & Secondary analysis](README_Part2-3_preprocess_secanalysis_bulkrnaseq.md#part-ii--preprocessing--secondary-analysis), where you'll start with the quality control (QC), trimming and filtering of reads followed by alignment analysis till the generation of raw counts tables. For this, bash and nextflow scripting will be used and explained step-by-step.
 
 Go back to the top of 👉 [Part I – Setup & data preparation](README_Part1-3_setup_bulkrnaseq.md#part-i--setup--data-preparation)  
 
