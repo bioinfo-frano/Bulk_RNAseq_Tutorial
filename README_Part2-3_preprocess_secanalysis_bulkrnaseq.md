@@ -240,7 +240,6 @@ Since the quality of reads and bp is excellent, the most important issue are the
 > For the sake of learning, the Nextera_Transposase Illumina will still be passed to `Cutadapt` via `-a` / `-A`, so that adapters are detected and removed as part of a complete preprocessing workflow.
 >
 
-<br>
 
 ### 2. Trimming/filtering & QC: Cutadapt & FastQC & MultiQC
 
