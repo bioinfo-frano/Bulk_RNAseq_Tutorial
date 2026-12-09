@@ -90,8 +90,8 @@ The following table summarizes the steps, tools, inputs, and outputs, and descri
 
 This is the first step of the pipeline. In simple, follow these steps described here below.
 
-<br>
 **Steps**:   
+<br>
 1. Navigate to `Bulk_rnaseq/scripts`  
 2. Create `RNA1_01_bulkrnaseq_preprocessing.sh`  
 3. Grant execute permissions  
@@ -158,9 +158,7 @@ multiqc \
 # ------- Trimming & filtering -------            # to be continue
 ```
 
-5. Run the script.  
-
-In `Bulk_rnaseq/scripts` run the `.sh` with the working directory `~/Bulk_rnaseq`  
+5. Run the script. In `Bulk_rnaseq/scripts` run the `.sh` with the working directory `~/Bulk_rnaseq`  
 
 ```bash
 ./RNA1_01_bulkrnaseq_preprocessing.sh /path/to/Bulk_rnaseq
