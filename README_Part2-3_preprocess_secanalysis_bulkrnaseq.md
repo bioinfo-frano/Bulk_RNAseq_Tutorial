@@ -50,6 +50,8 @@ In this tutorial, we will implement a pipeline using **Bash** and **Nextflow**.
 
 Both pipelines will cover **preprocessing** and **secondary analysis** of the datasets.  
 
+<br>  
+
 > [!IMPORTANT]  
 > **By the end of Part II, you will have:**
 > - Cleaned, trimmed FASTQ files ready for alignment
@@ -57,6 +59,8 @@ Both pipelines will cover **preprocessing** and **secondary analysis** of the da
 > - Duplicate-marked BAM files for accurate quantification
 > - A raw count matrix (`raw_counts.txt`) ready for differential expression analysis
 > - Experience running the same pipeline with **Bash** and **Nextflow**
+
+<br>  
 
 ---
 
@@ -84,7 +88,8 @@ The following table summarizes the steps, tools, inputs, and outputs, and descri
 
 ### 1. QC report of raw datasets: FastQC & MultiQC  
 
-As shown in [Part I - Find & download paired-end RNA-seq datasets](README_Part1-3_setup_bulkrnaseq.md#part-i--setup--data-preparation), to develop a bash script, you have to create an executable `.sh` file and next copy/paste/save the bash script below into the `.sh` file. Then, run it from `~/Bulk_rnaseq/scripts`.
+This is the first step of the pipeline. In simple, follow these steps described here below.
+
 <br>
 <br>
 **Steps**:  
@@ -99,7 +104,7 @@ touch RNA1_01_bulkrnaseq_preprocessing.sh
 chmod u+x RNA1_01_bulkrnaseq_preprocessing.sh
 ```
 
-4. Open the `.sh`. Use a text/script editor, e.g. nano, vim, etc. and copy/paste/save the **bash script** below   
+4. Open the `.sh`. Use a text/script editor, e.g. nano, vim, etc. and copy/paste/save the **bash script** below:
 
 **Bash script: raw datasets QC**  
 
@@ -154,7 +159,9 @@ multiqc \
 # ------- Trimming & filtering -------            # to be continue
 ```
 
-5. Running the script: In `Bulk_rnaseq/scripts` run the `.sh` with the working directory `~/Bulk_rnaseq`
+5. Run the script.  
+
+In `Bulk_rnaseq/scripts` run the `.sh` with the working directory `~/Bulk_rnaseq`  
 
 ```bash
 ./RNA1_01_bulkrnaseq_preprocessing.sh /path/to/Bulk_rnaseq
