@@ -42,7 +42,11 @@ The way to assign all these processes in a predetermined order, ensuring that ea
     - [What is Galaxy?](https://www.youtube.com/watch?v=k6fTVIR4GME)  
     - **GUI**: Graphical User Interface  
 
-In this tutorial, we will implement a pipeline using **Bash** and **Nextflow**. **Bash** is ideal for learning the underlying commands, bioinformatics tools, and the logic of each step. **Nextflow** adds reproducibility, scalability, and the ability to resume failed jobs, which are valuable skills for real-world research.  
+In this tutorial, we will implement a pipeline using **Bash** and **Nextflow**. 
+
+**Bash** is ideal for learning the underlying commands, bioinformatics tools, and the logic of each step because it is direct and transparent: you write exactly what each tool should do, according to the bioinformatic tool documentation, and the paths and arguments are visible in the script itself. Its weakness is not correctness but maintenance and scale; also, each drafted script might highly differ among users and the way of restarting failed steps. 
+
+**Nextflow** adds reproducibility, scalability, and the ability to resume failed jobs, which are valuable skills for real-world research. It introduces a structured, dataflow-oriented way of writing. This structured way of drafting a Nextflow pipeline is valuable; however, it has a learning cost. You must learn how to define **processes**, connect them through **channels**, and think in terms of data flowing through the workflow rather than commands executing one after another. That overhead is real, and it is why Nextflow feels less immediately intuitive than Bash. In exchange, however, the workflow gains properties that are difficult to achieve reliably in a plain script: automatic dependency resolution (the engine determines execution order and parallelism), resume-on-failure (a crashed run restarts from the failed step, not from the beginning), portability across environments (the same pipeline can run on a laptop, an HPC cluster, or the cloud with configuration changes rather than rewrites), and provenance (a record of what ran, with which inputs and parameters). Nextflow also integrates with containers, so software environments travel with the pipeline rather than depending on what happens to be installed on a particular machine.
 
 Both pipelines will cover **preprocessing** and **secondary analysis** of the datasets.  
 
