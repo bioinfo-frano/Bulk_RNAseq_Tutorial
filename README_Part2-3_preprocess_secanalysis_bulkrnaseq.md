@@ -91,7 +91,7 @@ The following table summarizes the steps, tools, inputs, and outputs, and descri
 This is the first step of the pipeline. In simple, follow these steps described here below.
 
 **Steps**:   
-<br>
+
 1. Navigate to `Bulk_rnaseq/scripts`  
 2. Create `RNA1_01_bulkrnaseq_preprocessing.sh`  
 3. Grant execute permissions  
