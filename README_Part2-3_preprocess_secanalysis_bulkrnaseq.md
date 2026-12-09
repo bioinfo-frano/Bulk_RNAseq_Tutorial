@@ -167,9 +167,9 @@ multiqc \
 <br>
 
 > [!NOTE]  
-> The line `DATA_DIR="$1"` at the top of the bash script indicates the script where the path to the project folder directory, in this case is `/path/to/Bulk_rnaseq`, is located. The `$1` is a **command‑line argument** that you must provide when running the script.  
+> In the script, the line `DATA_DIR="$1"` indicates where is located the path to the project folder directory, in this case is `/path/to/Bulk_rnaseq`. The `$1` is a **command‑line argument** that you must provide when running the script.  
 >
-> **This is important**: You cannot simply run `./RNA1_01_bulkrnaseq_preprocessing.sh` because the script expects you to **pass the path** as an argument.
+> **This is important**: You cannot simply run `./RNA1_01_bulkrnaseq_preprocessing.sh` on the Terminal because the script expects you to **pass the path** as an argument.
 > 
 > **Correct usage**:
 > ```bash
