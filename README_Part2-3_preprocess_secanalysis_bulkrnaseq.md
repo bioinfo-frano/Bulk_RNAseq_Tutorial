@@ -233,8 +233,14 @@ Since the quality of reads and bp is excellent, the most important issue are the
 <br>
 
 ![**MultiQC of raw datasets**](images/multiqc_raw_samples_1.png)   
+<br>
 
+> [!IMPORTANT]  
+> For these samples, adapter content is low overall, that means, no more than 2.6%, and only in  `SRR6816017_1`. Therefore, at this level, the trimming of adapter sequences can be just skipped. FastQC raises a warning (yellow flag) only above 5% adapter content at any position, and fails (red flag) above 10%.  
+> For the sake of learning, the Nextera_Transposase Illumina will still be passed to `Cutadapt` via `-a` / `-A`, so that adapters are detected and removed as part of a complete preprocessing workflow.
+>
 
+<br>
 
 ### 2. Trimming/filtering & QC: Cutadapt & FastQC & MultiQC
 
