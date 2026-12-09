@@ -177,7 +177,7 @@ These samples will be used for preprocessing and secondary analysis.
 <br>  
   
 > [!NOTE]  
-> An SRA run will be sometimes called just simply "**sample**" or "**dataset**, which is a folder containing the paired-ends R1 and R2 **FASTQ** files.
+> An SRA "Run"" will be sometimes called just simply "**sample**" or "**dataset**, which is a folder containing the paired-ends R1 and R2 **FASTQ** files.
 
 
 ### 3. Create a Bash script to download the samples using **SRA Toolkit**
@@ -204,9 +204,13 @@ conda activate sra
 ```
 You should see `(sra)` appear followed by the user name and directory.  
 
+<br> 
+
 > [!IMPORTANT]  
 > If you don't have installed the conda environment `sra`, which contains the SRA Toolkit and other dependencies,  
 then follow instructions right here 👉 [Part I - Preparation & setup - Find & download small-sized FASTQ datasets for cancer gene panels](https://github.com/bioinfo-frano/NGS_Workflow_Tutorial/blob/main/README_Part1-3_setup.md)
+
+<br> 
 
 3.5. Open `sra_PRJNA437330.sh` and copy/paste the bash script here below, which includes in this order:
 
@@ -335,8 +339,10 @@ Bulk_rnaseq/
 └── scripts
 ```
 
+<br> 
+
 > [!IMPORTANT]  
-> In the HISAT2 website, choose the option **genome_tran** → `grch38_tran.tar.gz` because it has the reference genome + splice-site junctions + transcript annotations (exons + splice junctions). This is the recommended index for RNA‑seq, because **HISAT2** can use known splice sites to improve alignment accuracy.  
+> In the HISAT2 website, the option **genome_tran** → `grch38_tran.tar.gz` has the reference genome + splice-site junctions + transcript annotations (exons + splice junctions). This is the recommended index for RNA‑seq, because **HISAT2** can use known splice sites to improve alignment accuracy.  
 Alteratives indexes such as **genome** and **genome_snp** are used when you **don't** need splice‑aware improvements from transcript annotations and when you consider known human SNPs during alignment, respectively.  
 The alternative **genome_snp_tran** is when you want both variant‑aware mapping and splice‑aware mapping. It's substantially larger and might be unnecessary for this bulk RNA-seq workflow.  
 The indexes **genome_rep(above 2.2.0)** and **genome_snp_rep(above 2.2.0)** correspond to studies involving repetitive elements (TEs, LINEs, SINEs) and genome + SNPs + repeat annotations, respectively.
