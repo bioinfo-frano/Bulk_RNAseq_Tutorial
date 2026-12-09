@@ -40,7 +40,7 @@ The way to assign all these processes in a predetermined order, ensuring that ea
 
 - **Galaxy**: *GUI‑based workflow system for non‑programmers who would like to learn bioinformatics. More details:  
     - [What is Galaxy?](https://www.youtube.com/watch?v=k6fTVIR4GME)  
-    - ***GUI**: Graphical User Interface  
+    - **GUI**: Graphical User Interface  
 
 In this tutorial, we will implement a pipeline using **Bash** and **Nextflow**. **Bash** is ideal for learning the underlying commands, bioinformatics tools, and the logic of each step. **Nextflow** adds reproducibility, scalability, and the ability to resume failed jobs, which are valuable skills for real-world research.  
 
