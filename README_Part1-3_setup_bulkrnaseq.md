@@ -335,8 +335,8 @@ These `.ht2` files or indexes allow **HISAT2** to perform fast and splice-aware 
 
 ```bash
 # Navigate to your project reference directory
-mkdir -p ~/Bulk_rnaseq/reference/hisat2_index
-cd ~/Bulk_rnaseq/reference/hisat2_index
+mkdir -p ~/Desktop/Bulk_rnaseq/reference/hisat2_index
+cd ~/Desktop/Bulk_rnaseq/reference/hisat2_index
 ```
 
 2. **Download and extract indexes**:
@@ -362,16 +362,15 @@ tar -zxf grch38_tran.tar.gz
 ```bash
 Bulk_rnaseq/
 ├── data
-│   ├── PRJNA437330
-│   │   ├── SRR6815993
-│   │   │   └── raw_fastq
-│   │   │       ├── SRR6815993_1.fastq.gz
-│   │   │       └── SRR6815993_2.fastq.gz
-│   │   └── SRR6816017
-│   │       └── raw_fastq
-│   │           ├── SRR6816017_1.fastq.gz
-│   │           └── SRR6816017_2.fastq.gz
-│   └── sra_PRJNA437330.sh 
+│   └──PRJNA437330
+│       ├── SRR6815993
+│       │   └── raw_fastq
+│       │       ├── SRR6815993_1.fastq.gz
+│       │       └── SRR6815993_2.fastq.gz
+│       └── SRR6816017
+│           └── raw_fastq
+│               ├── SRR6816017_1.fastq.gz
+│               └── SRR6816017_2.fastq.gz
 ├── reference
 │   ├── hisat2_index
 │   │   ├── grch38_tran
@@ -387,6 +386,7 @@ Bulk_rnaseq/
 │   │   └── grch38_tran.tar.gz
 │   └── intervals
 └── scripts
+    └── sra_PRJNA437330.sh 
 ```
 
 <br> 
@@ -405,13 +405,13 @@ The indexes **genome_rep(above 2.2.0)** and **genome_snp_rep(above 2.2.0)** corr
   
 ---
 
-## IV. Create a Conda environment
+## IV. Create the `RNA1` Conda environment
 
-### 1. Create `.yml` file with all dependencies for conda `RNA1` environment. Use `touch` or script/text editor  
+### 1. Create a `.yml` file with all dependencies for conda `RNA1` environment. Use `touch` or script/text editor  
 
 1.1. Navigate to the path: `~/Bulk_rnaseq/scripts`
 <br>  
-1.2. Save it as: `RNA1_environment.yml`
+1.2. Create the `.yml` file as: `RNA1_environment.yml`
 <br>  
 1.3. Copy/paste the script here below into the `.yml` file. Then, save it.
 
@@ -469,12 +469,13 @@ dependencies:
 ### 2. Create `RNA1` environment
 
 2.1. Activate `base` Conda environment   
-2.1. Navigate to `~/Bulk_rnaseq/scripts`  
+2.1. Navigate to `~/Desktop/Bulk_rnaseq/scripts`  
 2.2. Run `conda env create` using the `.yml`:  
 
 ```bash
-cd ~/Bulk_rnaseq/scripts
-
+# Navigate to:
+cd ~/Desktop/Bulk_rnaseq/scripts
+# Create RNA1 env using the .yml
 conda env create -f RNA1_environment.yml
 ```
 
@@ -530,7 +531,7 @@ The **BED12** file derives from the `gencode.v38.annotation.gtf.gz` GTF file.
 
 ### 1. Downloading the **GTF** file
 
-1.1. Navigate to `Bulk_rnaseq/reference/intervals`
+1.1. Navigate to `~/Desktop/Bulk_rnaseq/reference/intervals`
 
 1.2. Go to [**GENCODE**](https://www.gencodegenes.org/human/release_38.html) website  
   
@@ -543,7 +544,7 @@ The **BED12** file derives from the `gencode.v38.annotation.gtf.gz` GTF file.
 
 ```bash
 # Go to:
-cd ~/Bulk_rnaseq/reference/intervals
+cd ~/Desktop/Bulk_rnaseq/reference/intervals
 # Download GTF
 wget https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_38/gencode.v38.annotation.gtf.gz
 ```
@@ -557,7 +558,7 @@ gtfToGenePred gencode.v38.annotation.gtf.gz gencode.v38.annotation.genepred
 genePredToBed gencode.v38.annotation.genepred gencode.v38.annotation.bed
 ```
 
-**Expected output**: `~/Bulk_rnaseq/reference/intervals/gencode.v38.annotation.bed`
+**Expected output**: `~/Desktop/Bulk_rnaseq/reference/intervals/gencode.v38.annotation.bed`
 
 2.2. Verify **BED12** file  
 
@@ -679,20 +680,27 @@ Output:
 ```bash
 Bulk_rnaseq/
 ├── data
-│   ├── PRJNA437330
-│   │   ├── SRR6815993
-│   │   │   └── raw_fastq
-│   │   │       ├── SRR6815993_1.fastq.gz
-│   │   │       └── SRR6815993_2.fastq.gz
-│   │   └── SRR6816017
-│   │       └── raw_fastq
-│   │           ├── SRR6816017_1.fastq.gz
-│   │           └── SRR6816017_2.fastq.gz
-│   └── sra_PRJNA437330.sh 
+│   └──PRJNA437330
+│       ├── SRR6815993
+│       │   └── raw_fastq
+│       │       ├── SRR6815993_1.fastq.gz
+│       │       └── SRR6815993_2.fastq.gz
+│       └── SRR6816017
+│           └── raw_fastq
+│               ├── SRR6816017_1.fastq.gz
+│               └── SRR6816017_2.fastq.gz
 ├── reference
 │   ├── hisat2_index
 │   │   ├── grch38_tran
-│   │   │   └── genome_tran.{1,2,3,4,5,6,7,8}.ht2
+│   │   │   ├── genome_tran.1.ht2
+│   │   │   ├── genome_tran.2.ht2
+│   │   │   ├── genome_tran.3.ht2
+│   │   │   ├── genome_tran.4.ht2
+│   │   │   ├── genome_tran.5.ht2
+│   │   │   ├── genome_tran.6.ht2
+│   │   │   ├── genome_tran.7.ht2
+│   │   │   ├── genome_tran.8.ht2
+│   │   │   └── make_grch38_tran.sh
 │   │   └── grch38_tran.tar.gz
 │   └── intervals
 │       ├── gencode.v38.annotation.gtf.gz
@@ -700,8 +708,11 @@ Bulk_rnaseq/
 │       ├── gencode.v38.annotation.nochr.bed
 │       └── gencode.v38.annotation.nochr.clean.bed
 └── scripts
-    └── RNA1_environment.yml
+    └── sra_PRJNA437330.sh 
 ```
+
+
+
 
 
 ---
