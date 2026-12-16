@@ -184,7 +184,7 @@ These samples will be used for preprocessing and secondary analysis.
 
 ### 3. Create a Bash script to download the samples using **SRA Toolkit**
   
-3.1. Go to Terminal, navigate to `Bulk_rnaseq/data`  
+3.1. Go to Terminal, navigate to `Bulk_rnaseq/scripts`  
 
 3.2. Create the file `sra_PRJNA437330.sh`. You can create this file using:
   - `nano` or `vim` 
