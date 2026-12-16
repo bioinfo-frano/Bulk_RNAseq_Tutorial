@@ -302,7 +302,7 @@ cd path/to/Bulk_rnaseq/scripts
 ```
 
 Run the `sra_PRJNA437330.sh` passing the path right after the script's name.  
-Bash takes that first piece of text `~/Desktop/Bulk_rnaseq` and assigns it to `$1`.
+Bash takes that first piece of text `~/Desktop/Bulk_rnaseq` and assigns it to `$1` (see `sra_PRJNA437330.sh` script).
 
 ```bash
 ./sra_PRJNA437330.sh ~/Desktop/Bulk_rnaseq/
