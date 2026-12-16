@@ -551,7 +551,7 @@ wget https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_38/gencod
 
 ### 2. Create the **BED12** file
 
-2.1. In `RNA1` environment and in `~/Bulk_rnaseq/reference/intervals`, run:
+2.1. In `RNA1` environment and in `~/Desktop/Bulk_rnaseq/reference/intervals`, run:
 
 ```bash
 gtfToGenePred gencode.v38.annotation.gtf.gz gencode.v38.annotation.genepred
