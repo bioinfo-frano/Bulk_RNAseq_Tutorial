@@ -229,7 +229,7 @@ set -euo pipefail
 #~ # PATHS
 #~ # ###########
 
-TRANSCRIPTOMICS="$1"		                  # This is, e.g. ~/Desktop/Bulk_rnaseq/, the path that should be given to ./sra_PRJNA437330.sh
+TRANSCRIPTOMICS="$1"		                # This is, e.g. ~/Desktop/Bulk_rnaseq/, which should be given to ./sra_PRJNA437330.sh
 DATA_DIR="$TRANSCRIPTOMICS/data"
 PROJECT_NAME="PRJNA437330"              # Project's name: PRJNA307199
 PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/Desktop/Bulk_rnaseq/data/PRJNA437330
@@ -301,8 +301,10 @@ Navigate to `/scripts`
 cd path/to/Bulk_rnaseq/scripts
 ```
 
-Run the `sra_PRJNA437330.sh` passing the path right after the script's name. Bash takes that first piece of text (~/Desktop/Bulk_rnaseq) and assigns it to `$1`.
+Run the `sra_PRJNA437330.sh` passing the path right after the script's name.  
+Bash takes that first piece of text `~/Desktop/Bulk_rnaseq` and assigns it to `$1`.
 
+```bash
 ./sra_PRJNA437330.sh ~/Desktop/Bulk_rnaseq/
 ```
 
