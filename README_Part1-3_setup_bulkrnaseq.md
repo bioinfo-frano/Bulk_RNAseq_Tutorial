@@ -194,7 +194,7 @@ These samples will be used for preprocessing and secondary analysis.
 3.3. Grant execute permissions:
 
 ```bash
-cd Bulk_rnaseq/data
+cd Bulk_rnaseq/scripts
 touch sra_PRJNA437330.sh
 chmod u+x sra_PRJNA437330.sh
 ```
@@ -225,29 +225,69 @@ then follow instructions right here 👉 [Part I - Preparation & setup - Find & 
 
 set -euo pipefail
 
+#~ # ###########
+#~ # PATHS
+#~ # ###########
+
+TRANSCRIPTOMICS="$1"		                  # This is, e.g. ~/Desktop/Bulk_rnaseq/, the path that should be given to ./sra_PRJNA437330.sh
+DATA_DIR="$TRANSCRIPTOMICS/data"
+PROJECT_NAME="PRJNA437330"              # Project's name: PRJNA307199
+PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/Desktop/Bulk_rnaseq/data/PRJNA437330
+
+#~ # ######################################
+#~ # SRA Toolkit + FASTQ files compression
+#~ # ######################################
+
+echo
+echo "============ PROJECT: $PROJECT_NAME ============"
+echo
+
+mkdir -p "$PROJECT_DIR"
+
 DATASETS=(SRR6815993 SRR6816017)
 
-for DATASET in "${DATASETS[@]}"; do
+for SAMPLE in "${SAMPLES[@]}"; do
+  
+  FASTQ_DIR="$PROJECT_DIR/$SAMPLE/raw_fastq"
+  mkdir -p "$FASTQ_DIR"
+  
+  echo "Processing dataset: $SAMPLE"
+  echo "Downloading '$SAMPLE' with prefetch..."
+  
+  prefetch --transport http \
+           --max-size 100G \
+           --progress \
+           --verify yes \
+           -O "$PROJECT_DIR/$SAMPLE" "$SAMPLE"
+  
   echo
-  echo "Processing dataset: $DATASET"
-  echo "Downloading '$DATASET' with prefetch..."
-  prefetch "$DATASET"
-  echo "Validating integrity of dataset: $DATASET"
-  vdb-validate "$DATASET" || { echo "Validation failed for $DATASET"; exit 1; }
+  echo "Validating integrity of dataset: $SAMPLE"
+  vdb-validate "$PROJECT_DIR/$SAMPLE/$SAMPLE" || { echo "Validation failed for $SAMPLE"; exit 1; }
 
   echo "Validation passed"
+  echo
+  
+  echo "Converting $SAMPLE from SRA to FASTQ..."
 
-  fasterq-dump "$DATASET" \
+  fasterq-dump "$PROJECT_DIR/$SAMPLE/$SAMPLE" \
   --split-files \
-  --threads 4 \
-  --outdir PRJNA437330/"$DATASET"/raw_fastq
+  --threads 12 \
+  --mem 8G \
+  --outdir "$FASTQ_DIR" \
+  --progress
+  
+  echo "Conversion SRA -> FASTQ completed"
 
-  echo "Dataset $DATASET downloaded successfully to $PWD"
-  echo "Removing $DATASET"
-  rm -rf "$DATASET"
+  echo
+  echo "Dataset $SAMPLE downloaded successfully to $PWD"
+  echo "Removing $SAMPLE"
+  #~ rm -rf "$PROJECT_DIR/$SAMPLE/$SAMPLE"   # $SAMPLE.sra deleted
   echo "Compressing"
-  gzip PRJNA437330/"$DATASET"/raw_fastq/*.fastq
-  echo "Compression of $DATASET done!"
+  gzip "$FASTQ_DIR"/*.fastq
+  echo "Compression of $SAMPLE done!"
+  gzip -t "$FASTQ_DIR"/*.fastq.gz
+  echo "gzip integrity check passed"
+  echo
 
 done
 
@@ -255,9 +295,15 @@ done
 
 3.6. Save and execute `sra_PRJNA437330.sh`
 
+Navigate to `/scripts`
+
 ```bash
-cd path/to/Bulk_rnaseq/data
-./sra_PRJNA437330.sh
+cd path/to/Bulk_rnaseq/scripts
+```
+
+Run the `sra_PRJNA437330.sh` passing the path right after the script's name. Bash takes that first piece of text (~/Desktop/Bulk_rnaseq) and assigns it to `$1`.
+
+./sra_PRJNA437330.sh ~/Desktop/Bulk_rnaseq/
 ```
 
 Expected output:  
