@@ -241,7 +241,7 @@ Bulk_rnaseq/
 
 - Sequence length of 75bp and zero sequences flagged as poor quality  
 - Good **Per base sequence quality**.  
-  - The first (1bp) might be trimmed because has a small fraction of **base N content**.  
+  - The first base (1bp) might be trimmed because has a small fraction of **base N content**.  
   - The last base (75bp) shows lower quality than the rest, but it can be left untrimmed.
 - Warning sign in **Per base sequence content**  
 - Levels of **duplication** high
@@ -274,33 +274,51 @@ For the second part of the **preprocessing** bash script.
 **Bash script: Trimming/filtering + QC**  
   
 ```bash
-# ------- Trimming & filtering -------
 
-# Create a trimming folder
-mkdir -p "$TRIMMED"
-mkdir -p "$LOGS"
+#~ # ###################
+#~ # PATHS
+#~ # ###################
 
-# For looping each sample (SRR accession), process both R1 and R2
-for SAMPLE_DIR in $PROJECT_PATH/*; do
-  # Extract the sample name from the directory path (e.g., SRR6815993). 'basename' strips directory path and returns only the last component
-  SAMPLE=$(basename "$SAMPLE_DIR")
 
-  echo "######################"
-  echo "## Running Cutadapt ##"
-  echo "## Sample: $SAMPLE  ##"
-  echo "######################"
+TRANSCRIPTOMICS="$1"		## set the path, e.g. ~/path/to/Bulk_rnaseq/
+DATA_DIR="$TRANSCRIPTOMICS/data"
+PROJECT_NAME="PRJNA437330"   # Literally, the project's name: PRJNA437330
+PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/path/to/Bulk_rnaseq/data/PRJNA437330
 
-  echo "$SAMPLE_DIR"
 
-  # Define input and output file paths
-  R1_IN="$SAMPLE_DIR/raw_fastq/${SAMPLE}_1.fastq.gz"
-  R2_IN="$SAMPLE_DIR/raw_fastq/${SAMPLE}_2.fastq.gz"
+THREADS=12
+QC="$PROJECT_DIR/qc"                    # ~/path/to/Bulk_rnaseq/data/PRJNA437330/qc
+QC_RAW="$QC/raw"
+QC_TRIM="$QC/trimmed"
+
+mkdir -p "$QC_RAW" 
+
+#~ # ######################################
+#~ # Trimming & filterinf of RAW FASTQ files 
+#~ # ######################################
+
+SAMPLES=(SRR6815993 SRR6816017)
+
+for SAMPLE in "${SAMPLES[@]}"; do
+  
+  mkdir -p "$PROJECT_DIR/$SAMPLE/trimmed" 
+  mkdir -p "$PROJECT_DIR/$SAMPLE/logs"
+  
+  TRIMMED="$PROJECT_DIR/$SAMPLE/trimmed"
+  LOGS="$PROJECT_DIR/$SAMPLE/logs"
+  FASTQ_DIR="$PROJECT_DIR/$SAMPLE/raw_fastq"              # /path/to/Bulk_rnaseq/data/PRJNA437330/(SRR6815993 SRR6816017)/raw_fastq
+
+  R1_IN="$FASTQ_DIR/${SAMPLE}_1.fastq.gz"
+  R2_IN="$FASTQ_DIR/${SAMPLE}_2.fastq.gz"
   R1_OUT="$TRIMMED/${SAMPLE}_R1.trimmed.fastq.gz"
   R2_OUT="$TRIMMED/${SAMPLE}_R2.trimmed.fastq.gz"
 
+  echo
+  echo "============ CUTADAPT STARTING FOR DATASET: $SAMPLE ============"
+  
   cutadapt \
     -j "$THREADS" \
-    -u 5 -U 5 \
+    -u 1 -U 1 \
     -q 24,24 \
     -m 30 \
     --poly-a \
@@ -309,63 +327,76 @@ for SAMPLE_DIR in $PROJECT_PATH/*; do
     -b GTATCAACGCAGAGTACTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT \
     -b TATCAACGCAGAGTACTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT \
     -b GGTATCAACGCAGAGTACTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT \
+    -O 12 \
     -o "$R1_OUT" \
     -p "$R2_OUT" \
     "$R1_IN" "$R2_IN" \
     > "$LOGS/cutadapt_${SAMPLE}.log" 2>&1
-
-    echo "✅ Trimming complete for $SAMPLE"
-    echo "   R1 output: $R1_OUT"
-    echo "   R2 output: $R2_OUT"
-    echo
-
+  
 done
 
-# ------- QC fastq files -------
 
-# Create a QC folder for raw fastq files
-mkdir -p "$QC_DIR_FASTQC_TRIM"
-mkdir -p "$QC_DIR_MULTIQC_TRIM"
+#~ # ######################################
+#~ # QC on TRIMMED FASTQ files 
+#~ # ######################################
 
-# No looping for FASTQC this time because the trimmed files are all in $TRIMMED
-echo "####################"
-echo "## Running FASTQC ##"
-echo "####################"
+mkdir -p "$QC_TRIM" 
 
-fastqc \
-  --threads "$THREADS" \
-  --outdir "$QC_DIR_FASTQC_TRIM" \
-  $TRIMMED/*.trimmed.fastq.gz
+echo
+echo "============ Post-trimming QC ============"
 
+for SAMPLE in "${SAMPLES[@]}"; do
+  
+  FASTQ_TRIM="$PROJECT_DIR/$SAMPLE/trimmed"
+  
+  echo
+  echo "============ DATASET: $SAMPLE ============"
+  echo
+  
+  echo "#####################"
+  echo "## Running FastQC  ##"
+  echo "#####################"
+  
+  fastqc \
+      --threads "$THREADS" \
+      --outdir "$QC_TRIM" \
+      "$FASTQ_TRIM"/*.fastq.gz
+      
+done
 
 # MultiQC report from raw fastq files
-echo "#####################"
-echo "## Running MultiQC ##"
-echo "#####################"
+  echo
+  echo "#####################"
+  echo "## Running MultiQC ##"
+  echo "#####################"
 
 multiqc \
-  $QC_DIR_FASTQC_TRIM \
-  -o $QC_DIR_MULTIQC_TRIM
+  "$QC_TRIM" \
+  -o "$QC_TRIM"    
+
+echo
 
 ```
 <br>
  
  
 > [!NOTE]  
-> **How the for loop works**:
+> **How the for loop works**:  
 > 
-> The `for` loop processes both samples (`SRR6815993` and `SRR6816017`) automatically. 
+> The `for` loop processes both samples (`SRR6815993` and `SRR6816017`) automatically.  
 >
-> There is no single correct way to write a `for` loop in Bash. You can implement it in different ways, as long as it correctly iterates over the input files.
+> There is no single correct way to write a `for` loop in Bash. You can implement it in different ways, as long as it correctly iterates over the input files.  
 >
-> `SAMPLE_DIR` contains the full paths within `$PROJECT_PATH/*`, which are:
->
-> - `path/to/Bulk_rnaseq/data/PRJNA437330/SRR6815993`  
-> - `path/to/Bulk_rnaseq/data/PRJNA437330/SRR6816017`  
->
-> `SAMPLE` contains only the **sample ID**, extracted from `SAMPLE_DIR` using the `basename` command:  
+> `SAMPLE` corresponds to the name of a sample (dataset) of the list `SAMPLES=(SRR6815993 SRR6816017)`, whose elements are:  
 > - `SRR6815993`  
 > - `SRR6816017`  
+>
+Therefore, during the iteration of the loop, the generated full paths within `$PROJECT_DIR/*` will be:  
+>
+> - `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6815993`  -> first iteration / loop  
+> - `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6816017`  -> second iteration / loop  
+> - No more elements -> stop any other iteration / loop  
+>
 >
 > **Cutadapt options used**:  
 >
@@ -374,68 +405,87 @@ multiqc \
 > `-u / -U`: Remove the first 5 bases from Read 1 and Read 2 before quality trimming.  
 > `-q 24,24`: Trim low-quality bases from both the 5′ and 3′ ends of Read 1 and Read 2 using a Phred quality cutoff of 24. Quality trimming is performed before adapter trimming.  
 > `-m`: Discard reads shorter than the specified minimum length after trimming.  
+> `-O 12`: It sets the minimum overlap parameters for all adapters listed via the -a/-b/-g. This means that when the adapter sequence overlaps only in the first 12bp, the sequence of won't be trimmed. This is a way to avoid that real sequences in read be trimmed, which have similiraties with adapter sequences.
 > `"$LOGS/cutadapt_${SAMPLE}.log" 2>&1`: Redirect both the standard output (stdout) and standard error (stderr) to a single log file for each sample. During a successful run, the log mainly contains Cutadapt's processing summary; if any errors occur, they are written to the same file.  
 >
 > **Order of Cutadapt operations**: 
 > 1. Remove the first 5 bases (`-u / -U`).
 > 2. Perform quality trimming (`-q`).
-> 3. Remove adapter sequences (`-a / -A`).
-> 4. Trim poly-A tails (R1) and poly-T heads (R2) (`--poly-a`).
-> 5. Discard reads shorter than 30 nt (`-m`).
+> 3. Remove 3' adapter sequences at forward read (R1) or reverse (R2) (`-a / -A`).
+> 4. Remove 5' adapter sequences at forward read (R1) or reverse (R2) (`-g / -G`).
+> 5. Remove 5' or 3' adapter sequences at forward read (R1) or reverse (R2) (`-b / -B`)
+> 6. Trim poly-A tails (R1) and poly-T heads (R2) (`--poly-a`).
+> 7. Discard reads shorter than 30 nt (`-m`).
 
 
 
 2. **Folder structure**: Output files from trimmed datasets and post QC.  
 
 See:
-- `~/Bulk_rnaseq/results/qc_trimmed`  
-- `~/Bulk_rnaseq/results/trimmed`  
-- `~/Bulk_rnaseq/results/logs`
-- `~/Bulk_rnaseq/scripts`
+- `~/path/to/Bulk_rnaseq/data/PRJNA437330/qc/trimmed`  
+- `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6815993/trimmed`  
+- `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6816017/trimmed` 
+- `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6815993/logs`  
+- `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6816017/logs` 
+- `~/path/to/Bulk_rnaseq/scripts`
 
-```bash
-Bulk_rnaseq/
+```
+Bulk_rnaseq
 ├── data
-│   ├── PRJNA437330
-│   │   ├── SRR6815993
-│   │   │   └── raw_fastq
-│   │   │       ├── SRR6815993_1.fastq.gz
-│   │   │       └── SRR6815993_2.fastq.gz
-│   │   └── SRR6816017
-│   │       └── raw_fastq
-│   │           ├── SRR6816017_1.fastq.gz
-│   │           └── SRR6816017_2.fastq.gz
-│   └── sra_PRJNA437330.sh
+│   └── PRJNA437330
+│       ├── qc
+│       │   ├── raw
+│       │   │   ├── multiqc_data
+│       │   │   ├── multiqc_report.html
+│       │   │   ├── SRR6815993_1_fastqc.html
+│       │   │   ├── SRR6815993_1_fastqc.zip
+│       │   │   ├── SRR6815993_2_fastqc.html
+│       │   │   ├── SRR6815993_2_fastqc.zip
+│       │   │   ├── SRR6816017_1_fastqc.html
+│       │   │   ├── SRR6816017_1_fastqc.zip
+│       │   │   ├── SRR6816017_2_fastqc.html
+│       │   │   └── SRR6816017_2_fastqc.zip
+│       │   └── trimmed
+│       │       ├── multiqc_data
+│       │       ├── multiqc_report.html
+│       │       ├── SRR6815993_R1.trimmed_fastqc.html
+│       │       ├── SRR6815993_R1.trimmed_fastqc.zip
+│       │       ├── SRR6815993_R2.trimmed_fastqc.html
+│       │       ├── SRR6815993_R2.trimmed_fastqc.zip
+│       │       ├── SRR6816017_R1.trimmed_fastqc.html
+│       │       ├── SRR6816017_R1.trimmed_fastqc.zip
+│       │       ├── SRR6816017_R2.trimmed_fastqc.html
+│       │       └── SRR6816017_R2.trimmed_fastqc.zip
+│       ├── SRR6815993
+│       │   ├── logs
+│       │   │   └── cutadapt_SRR6815993.log
+│       │   ├── raw_fastq
+│       │   │   ├── SRR6815993_1.fastq.gz
+│       │   │   └── SRR6815993_2.fastq.gz
+│       │   └── trimmed
+│       │       ├── SRR6815993_R1.trimmed.fastq.gz
+│       │       └── SRR6815993_R2.trimmed.fastq.gz
+│       └── SRR6816017
+│           ├── logs
+│           │   └── cutadapt_SRR6816017.log
+│           ├── raw_fastq
+│           │   ├── SRR6816017_1.fastq.gz
+│           │   └── SRR6816017_2.fastq.gz
+│           └── trimmed
+│               ├── SRR6816017_R1.trimmed.fastq.gz
+│               └── SRR6816017_R2.trimmed.fastq.gz
 ├── reference
-├── results
-│   ├── logs
-│   │   ├── cutadapt_SRR6815993.log
-│   │   └── cutadapt_SRR6816017.log
-│   ├── qc_raw
-│   ├── qc_trimmed
-│   │   ├── fastq_trimmed
-│   │   │   ├── SRR6815993_R1.trimmed_fastqc.{html,zip}
-│   │   │   ├── SRR6815993_R2.trimmed_fastqc.{html,zip}
-│   │   │   ├── SRR6816017_R1.trimmed_fastqc.{html,zip}
-│   │   │   └── SRR6816017_R2.trimmed_fastqc.{html,zip}
-│   │   └── multiqc_trimmed
-│   │       ├── multiqc_data
-│   │       └── multiqc_report.html
-│   └── trimmed
-│       ├── SRR6815993_R1.trimmed.fastq.gz
-│       ├── SRR6815993_R2.trimmed.fastq.gz
-│       ├── SRR6816017_R1.trimmed.fastq.gz
-│       └── SRR6816017_R2.trimmed.fastq.gz
+│   └── intervals
 └── scripts
-    └── RNA1_01_bulkrnaseq_preprocessing.sh
-
+    ├── sra_PRJNA437330.sh
+    └── RNA1_PRJNA437330_preprocessing_1_3.sh
 ```
 
 3. **FastQC** and **MultiQC** reports
 
 **FastQC** reports after trimming and filtering of reads, for both samples and for each R1 and R2, show:
 
-- Sequence length of 30 - 70bp and zero sequences flagged as poor quality  
+- Sequence length of 30 - 74bp and zero sequences flagged as poor quality  
 - Improved **Per base sequence quality**
 - Warning sign in **Per base sequence content**  
 - Levels of **duplication** high
@@ -445,7 +495,7 @@ Bulk_rnaseq/
 
 **MultiQC** report:  
 
-- **Sequence Length Distribution**: There's a wider range of sequence lengths; however, most of the reads are 70bp
+- **Sequence Length Distribution**: There's a wider range of sequence lengths; however, most of the reads are 74bp
 - **Mean Quality Scores**: Quality of reads improved even more
 - **Overrepresented sequences by sample** & **Adapter Content**: content of overrepresented sequences and adapters is almost negligible. See the snapshot of the MutiQC report below, showing the overrepresented and adapter sequences content in R1 & R2 of both samples (`SRR6816017`, `SRR6815993`) after trimming.
 
