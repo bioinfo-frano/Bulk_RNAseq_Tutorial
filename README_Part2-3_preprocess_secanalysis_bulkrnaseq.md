@@ -694,6 +694,24 @@ multiqc \
     
 echo
 
+
+#~ # ------- Verify the BAM files -------
+
+for SAMPLE in "${SAMPLES[@]}"; do
+
+    DEDUP_BAM="$PROJECT_DIR/$SAMPLE/aligned/${SAMPLE}.dedup.bam"
+
+    echo "Checking $SAMPLE"
+
+    samtools quickcheck -v "$DEDUP_BAM"
+
+    samtools flagstat "$DEDUP_BAM" \
+        > "$PROJECT_DIR/$SAMPLE/logs/${SAMPLE}.flagstat.txt"
+
+    echo "Finished checking $SAMPLE"
+
+done
+
 ```
 <br>
  
@@ -717,7 +735,9 @@ echo
 >
 > Duplicate reads are flagged, **NOT removed**, because of the option: `REMOVE_DUPLICATES=false` is used. This preserves all reads while allowing downstream tools to identify PCR duplicates if needed.
 >
-> Finally, each `.dedup.bam` file is indexed with `samtools index`, generating a corresponding `.dedup.bam.bai` file. The `.dedup.bam` and `.dedup.bam.bai` are required for efficient read alignment visualization with **IGV**.  
+> Each `.dedup.bam` file is indexed with `samtools index`, generating a corresponding `.dedup.bam.bai` file. The `.dedup.bam` and `.dedup.bam.bai` are required for efficient read alignment visualization with **IGV**.  
+>
+> Finally, `samtools flagstat` provides alignment statistics, including mapped, paired and duplicate-flagged reads.
 
     
 3. **Folder structure**: Output files alignment and post QC.  
@@ -765,6 +785,7 @@ Bulk_rnaseq
 │       │   │   └── SRR6815993.sorted.bam
 │       │   ├── logs
 │       │   │   ├── cutadapt_SRR6815993.log
+│       │   │   ├── SRR6815993.flagstat.txt
 │       │   │   ├── SRR6815993.hisat2.log
 │       │   │   ├── SRR6815993.hisat2.stderr.log
 │       │   │   ├── SRR6815993_dedup_metrics.txt
@@ -782,6 +803,7 @@ Bulk_rnaseq
 │           │   └── SRR6816017.sorted.bam
 │           ├── logs
 │           │   ├── cutadapt_SRR6816017.log
+│           │   ├── SRR6816017.flagstat.txt
 │           │   ├── SRR6816017.hisat2.log
 │           │   ├── SRR6816017.hisat2.stderr.log
 │           │   ├── SRR6816017_dedup_metrics.txt
@@ -853,14 +875,24 @@ Bulk_rnaseq
 > ```
 > @A00489:123:HF7K2DMXX:1:1101:10000:10000 1:N:0:ATCACG
 > ```
-> The read names contain full flow cell metadata → Optical duplicates **can** be calculated.
+> The read names contain full flow cell metadata → Optical duplicates **can** be calculated.   
 > 
+> Check the `SRR6815993_markduplicates.log` and `SRR6816017_markduplicates.log`, and you'll find this message "**Found 0 optical duplicate clusters.**". This means Picard cannot identify optical duplicates specifically. It can still identify duplicate reads based on their alignment positions and orientations.
+>
+> You can explicitly disable optical duplicate detection to avoid the warning in future runs: `READ_NAME_REGEX=null`. Add that option to `picard MarkDuplicates`. It tells Picard not to attempt optical duplicate detection. It does not disable ordinary duplicate detection.
+>
 > **What to do**:
-> - If your bulk RNA-seq data is from SRA (like this tutorial): **Accept that optical duplicates cannot be calculable** – this is normal.
+> - If your bulk RNA-seq data is from SRA (like in this tutorial): **Accept that optical duplicates cannot be calculable** – this is normal. 
 > - If your data is from your own sequencing run: Use the original FASTQ files with full read names.
 > - Even without optical duplicate detection, other duplication metrics (`PERCENT_DUPLICATION`, `ESTIMATED_LIBRARY_SIZE`, and the duplicate set histogram) are still valid and useful for QC.
 > 
-> **Key takeaway**: The absence of optical duplicate detection is **not an error** – it's a limitation of the SRA data format. It does not affect the quality of your gene-level count matrix.
+> **Key takeaway**: The absence of optical duplicate detection is **not an error** – it's a limitation of the SRA data format. It does not affect the quality of your gene-level count matrix.  
+
+<br>
+
+> [!IMPORTANT]
+> 
+> Running `picard MarkDuplicates` with `VALIDATION_STRINGENCY=STRICT` did not result in validation errors. That is good. 
 
 <br>
 
@@ -875,12 +907,64 @@ Bulk_rnaseq
 
 ![**MultiQC of HISAT2 and MarkDuplicates**](images/multiqc_cutadapt_samples_1.png)  
 
+<br>
+
+5. Interpretation of `samtools flagstat` report
+
+```text
+16998464 + 0 in total (QC-passed reads + QC-failed reads)
+12924648 + 0 primary
+4073816 + 0 secondary
+0 + 0 supplementary
+3793871 + 0 duplicates
+3793871 + 0 primary duplicates
+16270437 + 0 mapped (95.72% : N/A)
+12196621 + 0 primary mapped (94.37% : N/A)
+12924648 + 0 paired in sequencing
+6462324 + 0 read1
+6462324 + 0 read2
+11334958 + 0 properly paired (87.70% : N/A)
+11623250 + 0 with itself and mate mapped
+573371 + 0 singletons (4.44% : N/A)
+42370 + 0 with mate mapped to a different chr
+24144 + 0 with mate mapped to a different chr (mapQ>=5)
+``` 
+
+| Output | Meaning | Interpretation |
+|---|---|---|
+| `16998464 + 0 in total` | Total alignment records | Includes primary and secondary alignments. |
+| `12924648 + 0 primary` | Primary alignment records | Exactly matches your original 12,924,648 individual reads. |
+| `4073816 + 0 secondary` | Secondary alignment records | Additional alignments reported for reads that map to multiple locations. |
+| `0 + 0 supplementary` | Supplementary alignments | No supplementary alignments were reported. |
+| `3793871 + 0 duplicates` | Duplicate-flagged records | Records marked as duplicates by Picard. |
+| `3793871 + 0 primary duplicates` | Primary duplicate records | All duplicate-flagged records counted here are primary alignments. |
+| `16270437 + 0 mapped` | Mapped alignment records | Includes secondary alignments. |
+| `12196621 + 0 primary mapped` | Mapped primary records | 94.37% of primary records mapped. |
+| `12924648 + 0 paired in sequencing` | Reads belonging to pairs | All input reads are paired-end. |
+| `6462324 + 0 read1` | First mates | Matches the expected number of R1 reads. |
+| `6462324 + 0 read2` | Second mates | Matches the expected number of R2 reads. |
+| `11334958 + 0 properly paired` | Records belonging to properly aligned pairs | 87.70% of primary records. |
+| `11623250 + 0 with itself and mate mapped` | Records where both mates mapped | Both ends of the pair mapped, although not necessarily in the expected orientation or distance. |
+| `573371 + 0 singletons` | Records where the read mapped but its mate did not | 4.44% of primary records. |
+| `42370 + 0 with mate mapped to a different chr` | Records whose mate mapped to another chromosome | A relatively small fraction. |
+| `24144 + 0 with mate mapped to a different chr (mapQ>=5)` | Same as above, but with MAPQ ≥ 5 | A subset with at least modest mapping confidence. |
+
+The `+ 0` notation means that zero records were classified as QC-failed. That is reassuring.  
+
+`12196621 + 0 primary mapped (94.37% : N/A)`: overall alignment rate of 94.37% for the mock sample.
+
+`12924648 primary
+4073816 secondary` : The 4,073,816 secondary records represent additional alignments for reads that can map to multiple genomic locations.
+
+`3793871 duplicates` : If we divide this by the number of primary alignment records: 3793871/12924648 * 100 = 29.36% -> **Duplicate-flagged records**
+
+`11334958 + 0 properly paired (87.70% : N/A)` : 87.70% of primary alignment records belong to pairs that HISAT2/SAMtools classify as properly paired. The remaining records are not necessarily errors. They can include singletons, discordant pairs and other alignments that do not satisfy the proper-pair criteria.
 
 <br>
 
 ### 2. Determination of strandedness
 
-During transcription, RNA polymerase reads the **template** strand in the 3'→5' direction and synthesizes mRNA in the 5'→3' direction. The opposite strand is the **coding** strand, which has the same sequence as the mRNA. Genes can be encoded on either strand, producing overlapping mRNAs when transcribed from opposite strands.
+During transcription, RNA polymerase reads the DNA **template** strand in the 3'→5' direction and synthesizes mRNA in the 5'→3' direction. The opposite DNA strand is the **coding** strand, which has the same sequence as the mRNA. Genes can be encoded on either strand, producing overlapping mRNAs when transcribed from opposite strands.
 During the library preparation, using a **stranded** (strand-specific) library retains the information about the original strand of DNA from which the mRNA was transcribed. This improves **transcript annotation** and **quantification**, particularly when distinguishing overlapping genes, antisense transcripts, and non-coding RNAs transcribed from opposite strands. In contrast, conventional **non-stranded** RNA-seq libraries lose information about the strand of origin during double-stranded cDNA preparation.
 
 See these papers for more details:  
@@ -999,9 +1083,9 @@ Sample: **SRR6815993.dedup.bam**
 
 ```bash
 This is PairEnd Data
-Fraction of reads failed to determine: 0.1107
-Fraction of reads explained by "1++,1--,2+-,2-+": 0.4421
-Fraction of reads explained by "1+-,1-+,2++,2--": 0.4472
+Fraction of reads failed to determine: 0.1108
+Fraction of reads explained by "1++,1--,2+-,2-+": 0.4418
+Fraction of reads explained by "1+-,1-+,2++,2--": 0.4474
 ```
 <br>
 
@@ -1011,9 +1095,9 @@ Sample: **SRR6816017.dedup.bam**
 
 ```bash
 This is PairEnd Data
-Fraction of reads failed to determine: 0.1150
-Fraction of reads explained by "1++,1--,2+-,2-+": 0.4428
-Fraction of reads explained by "1+-,1-+,2++,2--": 0.4422
+Fraction of reads failed to determine: 0.1163
+Fraction of reads explained by "1++,1--,2+-,2-+": 0.4424
+Fraction of reads explained by "1+-,1-+,2++,2--": 0.4412
 ```
 <br>
 
