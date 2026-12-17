@@ -229,10 +229,10 @@ set -euo pipefail
 #~ # PATHS
 #~ # ###########
 
-TRANSCRIPTOMICS="$1"		                # This is, e.g. ~/Desktop/Bulk_rnaseq/, which should be given to ./sra_PRJNA437330.sh
+TRANSCRIPTOMICS="$1"		                # This is, e.g. ~/path/to/Bulk_rnaseq/, which should be given to ./sra_PRJNA437330.sh
 DATA_DIR="$TRANSCRIPTOMICS/data"
 PROJECT_NAME="PRJNA437330"              # Project's name: PRJNA307199
-PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/Desktop/Bulk_rnaseq/data/PRJNA437330
+PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/path/to/Bulk_rnaseq/data/PRJNA437330
 
 #~ # ######################################
 #~ # SRA Toolkit + FASTQ files compression
@@ -305,7 +305,7 @@ Run the `sra_PRJNA437330.sh` passing the path right after the script's name.
 Bash takes that first piece of text `~/Desktop/Bulk_rnaseq` and assigns it to `$1` (see `sra_PRJNA437330.sh` script).
 
 ```bash
-./sra_PRJNA437330.sh ~/Desktop/Bulk_rnaseq/
+./sra_PRJNA437330.sh ~/path/to/Bulk_rnaseq/
 ```
 
 Expected output:  
@@ -335,8 +335,8 @@ These `.ht2` files or indexes allow **HISAT2** to perform fast and splice-aware 
 
 ```bash
 # Navigate to your project reference directory
-mkdir -p ~/Desktop/Bulk_rnaseq/reference/hisat2_index
-cd ~/Desktop/Bulk_rnaseq/reference/hisat2_index
+mkdir -p ~/path/to/Bulk_rnaseq/reference/hisat2_index
+cd ~/path/to/Bulk_rnaseq/reference/hisat2_index
 ```
 
 2. **Download and extract indexes**:
@@ -469,12 +469,12 @@ dependencies:
 ### 2. Create `RNA1` environment
 
 2.1. Activate `base` Conda environment   
-2.1. Navigate to `~/Desktop/Bulk_rnaseq/scripts`  
+2.1. Navigate to `~/path/to/Bulk_rnaseq/scripts`  
 2.2. Run `conda env create` using the `.yml`:  
 
 ```bash
 # Navigate to:
-cd ~/Desktop/Bulk_rnaseq/scripts
+cd ~/path/to/Bulk_rnaseq/scripts
 # Create RNA1 env using the .yml
 conda env create -f RNA1_environment.yml
 ```
@@ -531,7 +531,7 @@ The **BED12** file derives from the `gencode.v38.annotation.gtf.gz` GTF file.
 
 ### 1. Downloading the **GTF** file
 
-1.1. Navigate to `~/Desktop/Bulk_rnaseq/reference/intervals`
+1.1. Navigate to `~/path/to/Bulk_rnaseq/reference/intervals`
 
 1.2. Go to [**GENCODE**](https://www.gencodegenes.org/human/release_38.html) website  
   
@@ -544,21 +544,21 @@ The **BED12** file derives from the `gencode.v38.annotation.gtf.gz` GTF file.
 
 ```bash
 # Go to:
-cd ~/Desktop/Bulk_rnaseq/reference/intervals
+cd ~/path/to/Bulk_rnaseq/reference/intervals
 # Download GTF
 wget https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_38/gencode.v38.annotation.gtf.gz
 ```
 
 ### 2. Create the **BED12** file
 
-2.1. In `RNA1` environment and in `~/Desktop/Bulk_rnaseq/reference/intervals`, run:
+2.1. In `RNA1` environment and in `~/path/to/Bulk_rnaseq/reference/intervals`, run:
 
 ```bash
 gtfToGenePred gencode.v38.annotation.gtf.gz gencode.v38.annotation.genepred
 genePredToBed gencode.v38.annotation.genepred gencode.v38.annotation.bed
 ```
 
-**Expected output**: `~/Desktop/Bulk_rnaseq/reference/intervals/gencode.v38.annotation.bed`
+**Expected output**: `~/path/to/Bulk_rnaseq/reference/intervals/gencode.v38.annotation.bed`
 
 2.2. Verify **BED12** file  
 

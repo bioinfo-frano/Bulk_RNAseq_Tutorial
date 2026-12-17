@@ -92,15 +92,15 @@ This is the first step of the pipeline. In simple, follow these steps described 
 
 **Steps**:   
 
-1. Navigate to `Bulk_rnaseq/scripts`  
-2. Create `RNA1_01_bulkrnaseq_preprocessing.sh`  
+1. Navigate to `~/path/to/Bulk_rnaseq/scripts`  
+2. Create `RNA1_PRJNA437330_preprocessing_1_3.sh`  
 3. Grant execute permissions  
 
 ```bash
 # Run these commands one by one
-cd path/to/Bulk_rnaseq/scripts
-touch RNA1_01_bulkrnaseq_preprocessing.sh
-chmod u+x RNA1_01_bulkrnaseq_preprocessing.sh
+cd ~/path/to/Bulk_rnaseq/scripts
+touch RNA1_PRJNA437330_preprocessing_1_3.sh
+chmod u+x RNA1_PRJNA437330_preprocessing_1_3.sh
 ```
 
 4. Open the `.sh`. Use a text/script editor, e.g. nano, vim, etc. and copy/paste/save the **bash script** below:
@@ -112,37 +112,54 @@ chmod u+x RNA1_01_bulkrnaseq_preprocessing.sh
 
 set -euo pipefail
 
-# Set variables as path
-DATA_DIR="$1"               # /path/to/Bulk_rnaseq
-PROJECT="PRJNA437330"
-PROJECT_PATH="$DATA_DIR/data/$PROJECT"
-THREADS=4
-RESULTS="$DATA_DIR/results"
-QC_DIR="$RESULTS/qc_raw"
-QC_DIR_FASTQC="$QC_DIR/fastq_raw"
-QC_DIR_MULTIQC="$QC_DIR/multiqc_raw"
-QC_DIR_FASTQC_TRIM="$RESULTS/qc_trimmed/fastq_trimmed"
-QC_DIR_MULTIQC_TRIM="$RESULTS/qc_trimmed/multiqc_trimmed"
-RAW_FASTQ_DIR=$PROJECT_PATH/*/raw_fastq     # To expand the '*' (placeholder for "SRR..." datasets) do not use quotation marks
-TRIMMED="$RESULTS/trimmed"
-LOGS="$RESULTS/logs"
+#~ # Datasets: SRR6815993 (Mock) SRR6816017 (Infected)
+#~ # <https://www.ncbi.nlm.nih.gov/Traces/study?acc=SRP134128&o=acc_s%3Aa>
 
 
-# ------- QC fastq files -------
+#~ # ###################
+#~ # PATHS
+#~ # ###################
 
-# Create a QC folder for raw fastq files
-mkdir -p "$QC_DIR_FASTQC"
-mkdir -p "$QC_DIR_MULTIQC"
+TRANSCRIPTOMICS="$1"		## set the path, e.g. ~/path/to/Bulk_rnaseq/
+DATA_DIR="$TRANSCRIPTOMICS/data"
+PROJECT_NAME="PRJNA437330"   # Literally, the project's name: PRJNA437330
+PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/path/to/Bulk_rnaseq/data/PRJNA437330
 
-echo "####################"
-echo "## Running FASTQC ##"
-echo "####################"
 
-for fastq in $RAW_FASTQ_DIR/*.fastq.gz; do
-    fastqc \
-        --threads "$THREADS" \
-        --outdir "$QC_DIR_FASTQC" \
-        "$fastq"
+THREADS=12
+QC="$PROJECT_DIR/qc"                    # ~/path/to/Bulk_rnaseq/data/PRJNA437330/qc
+QC_RAW="$QC/raw"
+QC_TRIM="$QC/trimmed"
+
+mkdir -p "$QC_RAW" 
+
+
+#~ # ######################################
+#~ # QC on RAW FASTQ files 
+#~ # ######################################
+
+echo
+echo "============ PROJECT: $PROJECT_NAME ============"
+echo
+
+SAMPLES=(SRR6815993 SRR6816017)
+
+for SAMPLE in "${SAMPLES[@]}"; do
+  
+  FASTQ_DIR="$PROJECT_DIR/$SAMPLE/raw_fastq"
+  
+  echo "============ DATASET: $SAMPLE ============"
+  
+  echo
+  echo "#####################"
+  echo "## Running FastQC  ##"
+  echo "#####################"
+  
+  fastqc \
+      --threads "$THREADS" \
+      --outdir "$QC_RAW" \
+      "$FASTQ_DIR"/*.fastq.gz
+      
 done
 
 # MultiQC report from raw fastq files
@@ -151,25 +168,25 @@ done
   echo "#####################"
 
 multiqc \
-  "$QC_DIR_FASTQC" \
-  -o "$QC_DIR_MULTIQC"    
+  "$QC_RAW" \
+  -o "$QC_RAW"    
 
-
-# ------- Trimming & filtering -------            # to be continue
 ```
 
-5. Run the script. In `Bulk_rnaseq/scripts` run the `.sh` with the working directory `~/Bulk_rnaseq`  
-
+5. Run the script:  
+   
+From `~/path/to/Bulk_rnaseq/scripts` 
+   
 ```bash
-./RNA1_01_bulkrnaseq_preprocessing.sh /path/to/Bulk_rnaseq
-```
+RNA1_PRJNA437330_preprocessing_1_3.sh ~/path/to/Bulk_rnaseq/
+``` 
 
 <br>
 
 > [!NOTE]  
-> In the script, the line `DATA_DIR="$1"` indicates where is located the path to the project folder directory, in this case is `/path/to/Bulk_rnaseq`. The `$1` is a **command‑line argument** that you must provide when running the script.  
+> In the script, the line `DATA_DIR="$1"` indicates where is located the path to the project folder directory, in this case is `~/path/to/Bulk_rnaseq`. The `$1` is a **command‑line argument** that you must provide when running the script.  
 >
-> **This is important**: You cannot simply run `./RNA1_01_bulkrnaseq_preprocessing.sh` on the Terminal because the script expects you to **pass the path** as an argument.
+> **This is important**: You cannot simply run `./RNA1_PRJNA437330_preprocessing_1_3.sh` on the Terminal because the script expects you to **pass the path** as an argument.
 > 
 > **Correct usage**:
 > ```bash
@@ -181,39 +198,42 @@ multiqc \
 > ./RNA1_01_bulkrnaseq_preprocessing.sh
 > ```
 >
-> Replace `/path/to/Bulk_rnaseq` with the actual path to your project folder.
+> Replace `~/path/to/Bulk_rnaseq` with the actual path to your project folder.
 
 <br>
 
 6. **Folder structure**: Output files from **raw datasets QC**. See `~Bulk_rnaseq/results/qc_raw`
 
+<br>
+
 ```bash
 Bulk_rnaseq/
 ├── data
-│   ├── PRJNA437330
-│   │   ├── SRR6815993
-│   │   │   └── raw_fastq
-│   │   │       ├── SRR6815993_1.fastq.gz
-│   │   │       └── SRR6815993_2.fastq.gz
-│   │   └── SRR6816017
-│   │       └── raw_fastq
-│   │           ├── SRR6816017_1.fastq.gz
-│   │           └── SRR6816017_2.fastq.gz
-│   └── sra_PRJNA437330.sh
+│   └──PRJNA437330
+│       ├── SRR6815993
+│       │   └── raw_fastq
+│       │       ├── SRR6815993_1.fastq.gz
+│       │       └── SRR6815993_2.fastq.gz
+│       └── SRR6816017
+│       │   └── raw_fastq
+│       │       ├── SRR6816017_1.fastq.gz
+│       │       └── SRR6816017_2.fastq.gz
+│       └── qc
+│           └── raw
+│               ├── SRR6815993_{1,2}_fastqc.html
+│               ├── SRR6815993_{1,2}_fastqc.zip
+│               ├── SRR6816017_{1,2}_fastqc.html
+│               ├── SRR6816017_{1,2}_fastqc.zip
+│               └── multiqc_raw
+│                   ├── multiqc_data
+│                   └── multiqc_report.html
 ├── reference
-├── results
-│   ├── qc_raw
-│   │   ├── fastq_raw
-│   │   │   ├── SRR6815993_{1,2}_fastqc.html
-│   │   │   ├── SRR6815993_{1,2}_fastqc.zip
-│   │   │   ├── SRR6816017_{1,2}_fastqc.html
-│   │   │   ├── SRR6816017_{1,2}_fastqc.zip
-│   │   └── multiqc_raw
-│   │       ├── multiqc_data
-│   │       └── multiqc_report.html
 └── scripts
-    └── RNA1_01_bulkrnaseq_preprocessing.sh
+    ├── RNA1_PRJNA437330_preprocessing_1_3.sh
+    └── sra_PRJNA437330.sh 
+
 ```
+<br>
 
 7. **FastQC** and **MultiQC** reports
 
