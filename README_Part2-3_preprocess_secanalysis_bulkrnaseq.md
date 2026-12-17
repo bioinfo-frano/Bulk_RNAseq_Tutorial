@@ -1048,40 +1048,68 @@ Since it was created a **BED12** file without `chr` prefix called `gencode.v38.a
 
 <br>
 
-Now, check the strandedness:
+1. Navigate to ~/path/to/Bulk_rnaseq/scripts  
+2. Create file `strandedness_PRJNA437330.sh`
+3. Copy/paste/save the bash script here below into the `strandedness_PRJNA437330.sh`
+
 
 ```bash
-STRANDED="$RESULTS/strandedness"
-BED12_NOCHR="$DATA_DIR/reference/intervals/gencode.v38.annotation.nochr.clean.bed"
-COUNTS_DIR="$RESULTS/raw_counts"
 
-# ------- Strandedness -------
+#!/bin/bash
+
+set -euo pipefail
+
+
+#~ # ###################
+#~ # PATHS
+#~ # ###################
+
+
+TRANSCRIPTOMICS="$1"						# set the path, e.g. /home/frano/Desktop/Transcriptomics/Bulk_rnaseq/
+DATA_DIR="$TRANSCRIPTOMICS/data"
+PROJECT_NAME="PRJNA437330"   			# Literally, the project's name: PRJNA437330
+PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"	# e.g. /home/frano/Desktop/Transcriptomics/Bulk_rnaseq/data/PRJNA437330
+REF_DIR="$TRANSCRIPTOMICS/reference"	# e.g. /home/frano/Desktop/Transcriptomics/Bulk_rnaseq/reference
+INTERVALS="$REF_DIR/intervals"
+
+BED12_NOCHR="$INTERVALS/gencode.v38.annotation.nochr.clean.bed"
+STRANDED="$PROJECT_DIR/strandedness"
 
 mkdir -p "$STRANDED"
 
-for i in "${!SAMPLES[@]}"; do
-  SAMPLE_ID="${SAMPLES[$i]}"
 
+#~ # ################
+#~ # Strandedness
+#~ # ################
+
+SAMPLES=(SRR6815993 SRR6816017)
+
+for SAMPLE in "${SAMPLES[@]}"; do
+  
+  ALIGN="$PROJECT_DIR/$SAMPLE/aligned"
+  
+  echo
   echo "###########################################"
   echo "## Running RSeQC (infer_experiment.py)   ##"
-  echo "## Sample: $SAMPLE_ID                    ##"
+  echo "## Sample: $SAMPLE                    ##"
   echo "###########################################"
-
-infer_experiment.py \
+  
+  echo
+  
+  infer_experiment.py \
   -r "$BED12_NOCHR" \
-  -i "$ALIGNMENT/${SAMPLE_ID}.dedup.bam" \
-  > "$STRANDED/${SAMPLE_ID}_strandedness.txt"
+  -i "$ALIGN/${SAMPLE}.dedup.bam" \
+  > "$STRANDED/${SAMPLE}_strandedness.txt"
 
 done
+
 ```
 
 <br>
 
-Output:  
-Sample: **SRR6815993.dedup.bam**  
+Output: `SRR6815993_strandedness.txt`
 
-
-```bash
+```text
 This is PairEnd Data
 Fraction of reads failed to determine: 0.1108
 Fraction of reads explained by "1++,1--,2+-,2-+": 0.4418
@@ -1089,8 +1117,7 @@ Fraction of reads explained by "1+-,1-+,2++,2--": 0.4474
 ```
 <br>
 
-Output:  
-Sample: **SRR6816017.dedup.bam**  
+Output: `SRR6816017_strandedness.txt`
 
 
 ```bash
