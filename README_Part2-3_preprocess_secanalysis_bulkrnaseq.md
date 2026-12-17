@@ -125,8 +125,7 @@ DATA_DIR="$TRANSCRIPTOMICS/data"
 PROJECT_NAME="PRJNA437330"   # Literally, the project's name: PRJNA437330
 PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/path/to/Bulk_rnaseq/data/PRJNA437330
 
-
-THREADS=12
+THREADS=8
 QC="$PROJECT_DIR/qc"                    # ~/path/to/Bulk_rnaseq/data/PRJNA437330/qc
 QC_RAW="$QC/raw"
 QC_TRIM="$QC/trimmed"
@@ -275,23 +274,23 @@ For the second part of the **preprocessing** bash script.
   
 ```bash
 
+
 #~ # ###################
 #~ # PATHS
 #~ # ###################
-
 
 TRANSCRIPTOMICS="$1"		## set the path, e.g. ~/path/to/Bulk_rnaseq/
 DATA_DIR="$TRANSCRIPTOMICS/data"
 PROJECT_NAME="PRJNA437330"   # Literally, the project's name: PRJNA437330
 PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/path/to/Bulk_rnaseq/data/PRJNA437330
 
-
-THREADS=12
+THREADS=8
 QC="$PROJECT_DIR/qc"                    # ~/path/to/Bulk_rnaseq/data/PRJNA437330/qc
 QC_RAW="$QC/raw"
 QC_TRIM="$QC/trimmed"
 
 mkdir -p "$QC_RAW" 
+
 
 #~ # ######################################
 #~ # Trimming & filterinf of RAW FASTQ files 
@@ -395,7 +394,6 @@ echo
 > - `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6816017`  -> second iteration / loop  
 > - No more elements -> stop any other iteration / loop  
 > **Cutadapt options used**:  
->
 > `-a / -A`: Remove Illumina Nextera adapter sequences from Read 1 and Read 2.  
 > `--poly-a`: Trim poly-A tails from Read 1 and poly-T heads from Read 2 after adapter trimming.  
 > `-u / -U`: Remove the first 5 bases from Read 1 and Read 2 before quality trimming.  
@@ -511,8 +509,8 @@ Bulk_rnaseq
 ```bash
 # Run these commands one by one
 cd path/to/Bulk_rnaseq/scripts
-touch RNA1_02_bulkrnaseq_alignment_markdup.sh
-chmod u+x RNA1_02_bulkrnaseq_alignment_markdup.sh
+touch RNA1_PRJNA437330_alignment_RG_MD_2_3.sh
+chmod u+x RNA1_PRJNA437330_alignment_RG_MD_2_3.sh
 ```
 
 2. Open the `.sh`. Use a text/script editor, e.g. nano, vim, etc. and copy/paste/save the **bash script** below   
@@ -524,98 +522,163 @@ chmod u+x RNA1_02_bulkrnaseq_alignment_markdup.sh
 
 set -euo pipefail
 
-# Set variables as path
-DATA_DIR="$1"               # /path/to/Bulk_rnaseq
-PROJECT="PRJNA437330"
-PROJECT_PATH="$DATA_DIR/data/$PROJECT"
-THREADS=4
-RESULTS="$DATA_DIR/results"
-RAW_FASTQ_DIR=$PROJECT_PATH/*/raw_fastq     # To expand the '*' (placeholder for "SRR..." datasets) do not use quotation marks
-TRIMMED="$RESULTS/trimmed"
-LOGS="$RESULTS/logs"
-HISAT2_INDEX="$DATA_DIR/reference/hisat2_index/grch38_tran"
-ALIGNMENT="$RESULTS/alignment"
-QC_POST_ALIGN="$RESULTS/qc_post_align"
 
-# ------- Aligment: HISAT2 -------
+#~ # ###################
+#~ # PATHS
+#~ # ###################
 
-# Create folders for alignment (in case they don't exist)
-mkdir -p "$ALIGNMENT"
-mkdir -p "$LOGS"
+TRANSCRIPTOMICS="$1"		## set the path, e.g. ~/path/to/Bulk_rnaseq/
+DATA_DIR="$TRANSCRIPTOMICS/data"
+PROJECT_NAME="PRJNA437330"   # Literally, the project's name: PRJNA437330
+PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/path/to/Bulk_rnaseq/data/PRJNA437330
 
-# Define sample IDs and names as indexed arrays (compatible with Bash 3.x)
-SAMPLES=("SRR6815993" "SRR6816017")
-SAMPLE_NAMES=("6h_Mock" "6h_STM-D23580_inv")
+THREADS=10
+SORT_THREADS=3
+SORT_MEMORY="500M"
 
-# For looping the alignment per sample
-for i in "${!SAMPLES[@]}"; do
-  SAMPLE_ID="${SAMPLES[$i]}"
-  SAMPLE_NAME="${SAMPLE_NAMES[$i]}"
+QC="$PROJECT_DIR/qc"                    # ~/path/to/Bulk_rnaseq/data/PRJNA437330/qc
+QC_RAW="$QC/raw"
+QC_TRIM="$QC/trimmed"
 
+REF="$TRANSCRIPTOMICS/reference"
+HISAT2_INDEX="$REF/hisat2_index/grch38_tran/genome_tran"
+
+MOCK_ID="SRR6815993"
+INFECTED_ID="SRR6816017"
+
+SAMPLES=("$MOCK_ID" "$INFECTED_ID")
+
+
+echo
+echo "################################################"
+echo "##  Alignment of trimmed FASTQ files: HISAT2  ##"
+echo "################################################"
+echo
+
+for SAMPLE in "${SAMPLES[@]}"; do
+  
+  FASTQ_TRIM="$PROJECT_DIR/$SAMPLE/trimmed"
+  ALIGN="$PROJECT_DIR/$SAMPLE/aligned"
+  LOGS="$PROJECT_DIR/$SAMPLE/logs"
+  
+  mkdir -p "$ALIGN" "$LOGS"
+  
   # Input trimmed fastq files
-  R1_TRIM="$TRIMMED/${SAMPLE_ID}_R1.trimmed.fastq.gz"
-  R2_TRIM="$TRIMMED/${SAMPLE_ID}_R2.trimmed.fastq.gz"
-
-  echo "########################"
-  echo "## Running HISAT2     ##"
-  echo "## Sample: $SAMPLE_ID ##"
-  echo "########################"
+  R1_TRIM="$FASTQ_TRIM/${SAMPLE}_R1.trimmed.fastq.gz"
+  R2_TRIM="$FASTQ_TRIM/${SAMPLE}_R2.trimmed.fastq.gz"
+  
+  # --------------------------------------------------------
+  # Assigning Read Groups metadata to samples
+  # --------------------------------------------------------
+  
+  if [[ "$SAMPLE" == "$MOCK_ID" ]]; then
+      RG_SM="6h_Mock_D3_264185"                          # human-readable, biologically informative, and linked to the patient identifier
+      RG_LB="SRX3772957"
+  elif [[ "$SAMPLE" == "$INFECTED_ID" ]]; then
+      RG_SM="6h_STM-D23580_D3_288188"
+      RG_LB="SRX3772981"
+  else
+      echo "ERROR: Unknown sample: $SAMPLE"
+      exit 1
+  fi 
+  
+  # Define the read-group fields
+  RG_ID="$SAMPLE"
+  RG_PL="ILLUMINA"
+  RG_PU="Unknown"
+  
+  # --------------------------------------------------------
+  # Output
+  # --------------------------------------------------------
+  
+  # Align, sort, and compress in one streaming pipeline. Define the SORTED.BAM output and BWA log
+  SORTED_BAM="$ALIGN/${SAMPLE}.sorted.bam"
+  HISAT2_LOG="$LOGS/${SAMPLE}.hisat2.log"
+  
+  echo "###########################"
+  echo "## Running HISAT2        ##"
+  echo "## Sample: $SAMPLE    ##"
+  echo "###########################"
 
   hisat2 \
-    -x "$HISAT2_INDEX/genome_tran" \
+    -x "$HISAT2_INDEX" \
     -1 "$R1_TRIM" \
     -2 "$R2_TRIM" \
-    --rg-id "${SAMPLE_ID}" \
-    --rg "SM:${SAMPLE_NAME}" \
-    --rg "LB:${SAMPLE_ID}" \
-    --rg "PL:ILLUMINA" \
-    --rg "PU:unknown" \
+    --rg-id "$RG_ID" \
+    --rg "SM:$RG_SM" \
+    --rg "LB:$RG_LB" \
+    --rg "PL:$RG_PL" \
     --new-summary \
-    --summary-file "$LOGS/${SAMPLE_ID}.hisat2.log" \
+    --summary-file "$HISAT2_LOG" \
     -p "$THREADS" \
   | samtools sort \
-    -@ "$THREADS" \
-    -m 500M \
-    -o "$ALIGNMENT/${SAMPLE_ID}.sorted.bam"
+    -@ "$SORT_THREADS" \
+    -m "$SORT_MEMORY" \
+    -o "$SORTED_BAM"
 
-    echo "✅ Alignment complete for $SAMPLE_ID"
-    echo "Output: $ALIGNMENT/${SAMPLE_ID}.sorted.bam"
+    echo "✅ Alignment complete for $SAMPLE"
+    echo "Output: $SORTED_BAM"
     echo
 
 done
 
-# ------- Mark duplicates: Picard -------
+echo "==== Verification of read group inserted correctly ===="
+echo
 
-# For looping the Markduplicates per sample
-for i in "${!SAMPLES[@]}"; do
-  SAMPLE_ID="${SAMPLES[$i]}"
+for SAMPLE in "${SAMPLES[@]}"; do
 
-  echo "################################"
-  echo "## Running MarkDuplicates     ##"
-  echo "## Sample: $SAMPLE_ID         ##"
-  echo "################################"
+  SORTED_BAM="$PROJECT_DIR/$SAMPLE/aligned/${SAMPLE}.sorted.bam"
+
+  echo "Checking read group for $SAMPLE"
+
+  samtools view -H "$SORTED_BAM" | grep '^@RG'
+  echo
+  
+done
+
+
+echo
+echo "##########################"
+echo "##  Marking duplicates  ##"
+echo "##########################"
+echo
+
+for SAMPLE in "${SAMPLES[@]}"; do
+  
+  DEDUP_BAM="$ALIGN/${SAMPLE}.dedup.bam"
+  METRICS="$LOGS/${SAMPLE}_dedup_metrics.txt"
+  
+  echo  
+  echo "####################################"
+  echo "## Running MarkDuplicates        ##"
+  echo "## Sample: $SAMPLE           ##"
+  echo "###################################"
 
   picard MarkDuplicates \
-    I="$ALIGNMENT/${SAMPLE_ID}.sorted.bam" \
-    O="$ALIGNMENT/${SAMPLE_ID}.dedup.bam" \
-    M="$LOGS/${SAMPLE_ID}_dedup_metrics.txt" \
+    I="$SORTED_BAM" \
+    O="$DEDUP_BAM" \
+    M="$METRICS" \
     REMOVE_DUPLICATES=false \
     CREATE_INDEX=false \
-    VALIDATION_STRINGENCY=SILENT
+    VALIDATION_STRINGENCY=STRICT \
+    2> "$LOGS/${SAMPLE}_markduplicates.log"
 
-    echo "✅ Duplicate marking complete for $SAMPLE_ID"
-    echo "Output: $ALIGNMENT/${SAMPLE_ID}.dedup.bam"
-    echo "Metrics: $LOGS/${SAMPLE_ID}_dedup_metrics.txt"
-
-    # Index the dedup BAM for IGV visualization
+    echo "✅ Duplicate marking complete for $SAMPLE"
+    echo "Output: $DEDUP_BAM"
+    echo "Metrics: $METRICS"
+    echo
+    
+    # Index the duplicate-marked BAM -> for IGV visualization
     echo "🔍 Indexing BAM file..."
-    samtools index "$ALIGNMENT/${SAMPLE_ID}.dedup.bam"
-    echo "✅ Indexing complete"
+    samtools index "$DEDUP_BAM"
+    echo "✅ Indexing complete for sample: $SAMPLE"
+    echo
 
 done
 
-# ------- MultiQC Post-alignment -------
+#~ # ------- MultiQC Post-alignment -------
 
+QC_POST_ALIGN="$QC/qc_post_align"
 mkdir -p "$QC_POST_ALIGN"
 
 echo "################################"
@@ -624,30 +687,33 @@ echo "## Directory: $QC_POST_ALIGN  ##"
 echo "################################"
 
 multiqc \
-  "$LOGS" \
-  -o "$QC_POST_ALIGN"
+    "$PROJECT_DIR/$MOCK_ID/logs" \
+    "$PROJECT_DIR/$INFECTED_ID/logs" \
+    -o "$QC_POST_ALIGN" \
+    -n multiqc_post_alignment.html
+    
+echo
 
 ```
-    
 <br>
  
  
 > [!NOTE]  
 > **How the alignment and mark duplicates loops work**:
 >
-> At this stage of the pipeline, the input files are the trimmed paired-end FASTQ files located in `~/Bulk_rnaseq/results/trimmed`   
+> At this stage of the pipeline, the input files are the trimmed paired-end FASTQ files located in `~/path/to/Bulk_rnaseq/results/trimmed`   
 >
-> The `for` loop processes both samples (`SRR6815993` and `SRR6816017`) automatically. The script defines a list called `SAMPLES`, which stores the sequencing accession IDs. A second list, `SAMPLE_NAMES`, stores descriptive sample names that are added to the BAM file as **read group** (**RG**) metadata during alignment. During each iteration, the loop aligns one sample, adds the corresponding **RG** information, sorts the alignments with `samtools sort`, and saves a separate HISAT2 log file for that sample.
+> The `for` loop processes both samples (`SRR6815993` and `SRR6816017`) automatically. The script defines a list called `SAMPLES`, which stores the sequencing accession IDs. This is in essence the same as for the previous script, in the trimming chunk. However, before the script loops over the alignment (HISAT2), it should be defined the read groups (RG) for each `SAMPLE`. During each iteration, the loop aligns one sample, adds the corresponding **RG** information, sorts the alignments with `samtools sort`, and saves a separate HISAT2 log file for that sample.
 >
 > Including **RG** information during alignment (by aligners such as **HISAT2**, **BWA-MEM**, and **STAR**), is considered good practice because it allows downstream tools to distinguish sequencing libraries and samples. The **RG** provides information about:
 >
 > - **ID**: Sample identifier (`SRR6815993` and `SRR6816017`)
-> - **SM**: Name of biological sample (`6h_Mock`, `6h_STM-D23580_inv`)
-> - **LB**: Library. The authors stated that "Barcoded Illumina sequencing libraries (Nextera XT...) were generated...", which means that samples `SRR6815993` and `SRR6816017` had unique barcode identifiers (each barcoded sample represents a separate physical library). Therefore, `LB` is set to the sample ID `SRR6815993` and `SRR6816017`
+> - **SM**: Name of biological sample (`6h_Mock_D3_264185`, `6h_STM-D23580_D3_288188`)
+> - **LB**: Library. The authors stated that "Barcoded Illumina sequencing libraries (Nextera XT...) were generated..."; however, there's no clear information about the library ID or so. In this case, it will be used the corresponding **Experiment** ID for samples `SRR6815993` and `SRR6816017`, which is `SRX3772957` and `SRX3772981`, respectively. These IDs can be found in **SRA Run Selector**, project `PRJNA437330`.
 > - **PL**: Platform information (`ILLUMINA`)
-> - **PU**: Platform unit. A platform unit should identify the flowcell + lane + index, e.g. `HF7K2DMXX.1.ATCACG`. This information is not available in the SRA metadata and is stripped from the FASTQ headers. Thus, `PU` is set to the value `unknown`. Picard MarkDuplicates does not require this field (`PU`).
+> - **PU**: Platform unit. A platform unit should identify the flowcell + lane + index, e.g. `HF7K2DMXX.1.ATCACG`. This information is not available in the SRA metadata and is stripped from the FASTQ headers. Thus, `PU` is set to the value `unknown`, thus, not included as RG. Picard MarkDuplicates does not require this field (`PU`).
 >
-> A second `for` loop runs **Picard** `MarkDuplicates` on each sorted BAM file and flags those duplicated reads, generating a `.dedup.bam` file per sample, and one duplication metrics report `*_dedup_metrics.txt` per sample.  
+> A second `for` loop runs `picard MarkDuplicates` on each sorted BAM file and flags those duplicated reads, generating a `.dedup.bam` file per sample, and one duplication metrics report `*_dedup_metrics.txt` and `*_markduplicates.log` per sample.   
 >
 > Duplicate reads are flagged, **NOT removed**, because of the option: `REMOVE_DUPLICATES=false` is used. This preserves all reads while allowing downstream tools to identify PCR duplicates if needed.
 >
@@ -657,62 +723,104 @@ multiqc \
 3. **Folder structure**: Output files alignment and post QC.  
 
 See:
-- `~/Bulk_rnaseq/results/alignment`  
-- `~/Bulk_rnaseq/results/logs`  
-- `~/Bulk_rnaseq/results/qc_post_align`
-- `~/Bulk_rnaseq/scripts`
+- `~/path/to/Bulk_rnaseq/data/PRJNA437330/$SAMPLE/aligned`  
+- `~/path/to/Bulk_rnaseq/data/PRJNA437330/$SAMPLE/logs`  
+- `~/path/to/Bulk_rnaseq/data/PRJNA437330/qc/qc_post_align`
+- `~/path/to/Bulk_rnaseq/scripts`
 
-```bash
-Bulk_rnaseq/
+```
+Bulk_rnaseq
 ├── data
+│   └── PRJNA437330
+│       ├── qc
+│       │   ├── raw
+│       │   │   ├── multiqc_data
+│       │   │   ├── multiqc_report.html
+│       │   │   ├── SRR6815993_1_fastqc.html
+│       │   │   ├── SRR6815993_1_fastqc.zip
+│       │   │   ├── SRR6815993_2_fastqc.html
+│       │   │   ├── SRR6815993_2_fastqc.zip
+│       │   │   ├── SRR6816017_1_fastqc.html
+│       │   │   ├── SRR6816017_1_fastqc.zip
+│       │   │   ├── SRR6816017_2_fastqc.html
+│       │   │   └── SRR6816017_2_fastqc.zip
+│       │   ├── trimmed
+│       │   │   ├── multiqc_data
+│       │   │   ├── multiqc_report.html
+│       │   │   ├── SRR6815993_R1.trimmed_fastqc.html
+│       │   │   ├── SRR6815993_R1.trimmed_fastqc.zip
+│       │   │   ├── SRR6815993_R2.trimmed_fastqc.html
+│       │   │   ├── SRR6815993_R2.trimmed_fastqc.zip
+│       │   │   ├── SRR6816017_R1.trimmed_fastqc.html
+│       │   │   ├── SRR6816017_R1.trimmed_fastqc.zip
+│       │   │   ├── SRR6816017_R2.trimmed_fastqc.html
+│       │   │   └── SRR6816017_R2.trimmed_fastqc.zip
+│       │   └── qc_post_align
+│       │       ├── multiqc_post_alignment_data
+│       │       └── multiqc_post_alignment_data.html
+│       ├── SRR6815993
+│       │   ├── aligned
+│       │   │   ├── SRR6815993.dedup.bam
+│       │   │   ├── SRR6815993.dedup.bam.bai
+│       │   │   └── SRR6815993.sorted.bam
+│       │   ├── logs
+│       │   │   ├── cutadapt_SRR6815993.log
+│       │   │   ├── SRR6815993.hisat2.log
+│       │   │   ├── SRR6815993.hisat2.stderr.log
+│       │   │   ├── SRR6815993_dedup_metrics.txt
+│       │   │   └── SRR6815993_markduplicates.log
+│       │   ├── raw_fastq
+│       │   │   ├── SRR6815993_1.fastq.gz
+│       │   │   └── SRR6815993_2.fastq.gz
+│       │   └── trimmed
+│       │       ├── SRR6815993_R1.trimmed.fastq.gz
+│       │       └── SRR6815993_R2.trimmed.fastq.gz
+│       └── SRR6816017
+│           ├── aligned
+│           │   ├── SRR6816017.dedup.bam
+│           │   ├── SRR6816017.dedup.bam.bai
+│           │   └── SRR6816017.sorted.bam
+│           ├── logs
+│           │   ├── cutadapt_SRR6816017.log
+│           │   ├── SRR6816017.hisat2.log
+│           │   ├── SRR6816017.hisat2.stderr.log
+│           │   ├── SRR6816017_dedup_metrics.txt
+│           │   └── SRR6816017_markduplicates.log
+│           ├── raw_fastq
+│           │   ├── SRR6816017_1.fastq.gz
+│           │   └── SRR6816017_2.fastq.gz
+│           └── trimmed
+│               ├── SRR6816017_R1.trimmed.fastq.gz
+│               └── SRR6816017_R2.trimmed.fastq.gz
 ├── reference
-├── results
-│   ├── alignment
-│   │   ├── SRR6815993.dedup.bam
-│   │   ├── SRR6815993.dedup.bam.bai
-│   │   ├── SRR6815993.sorted.bam
-│   │   ├── SRR6815993_chr_prefix.txt
-│   │   ├── SRR6816017.dedup.bam
-│   │   ├── SRR6816017.dedup.bam.bai
-│   │   ├── SRR6816017.sorted.bam
-│   │   └── SRR6816017_chr_prefix.txt
-│   ├── logs
-│   │   ├── SRR6815993.hisat2.log
-│   │   ├── SRR6815993_dedup_metrics.txt
-│   │   ├── SRR6816017.hisat2.log
-│   │   ├── SRR6816017_dedup_metrics.txt
-│   │   ├── cutadapt_SRR6815993.log
-│   │   └── cutadapt_SRR6816017.log
-│   ├── qc_post_align
-│   │   ├── multiqc_data
-│   │   └── multiqc_report.html
-│   ├── qc_raw
-│   ├── qc_trimmed
-│   └── trimmed
+│   └── intervals
 └── scripts
-    ├── RNA1_01_bulkrnaseq_preprocessing.sh
-    └── RNA1_02_bulkrnaseq_alignment_markdup.sh
+    ├── sra_PRJNA437330.sh
+    ├── RNA1_PRJNA437330_preprocessing_1_3.sh
+    └── RNA1_PRJNA437330_alignment_RG_MD_2_3.sh
+    
 ```
     
 4. **MultiQC** report  
 
 - **HISAT2**: Pair-ends (PE) reads mapped uniquely  
-  - `SRR6815993`: 83.1% ✅  
-  - `SRR6816017`: 77.4% ✅  
+  - `SRR6815993`: 82.6% ✅  
+  - `SRR6816017`: 77.0% ✅  
   
 - **Mark Duplicates**:   
 
 | **Sample**    | **Unique Pairs** | **Duplicate Pairs nonoptical** |
 | :---          | :---             | :---                           | 
-| `SRR6815993`  | 64.6%            | 26.6%                          |
-| `SRR6816017`  | 53.7%            | 37.1%                          |
+| `SRR6815993`  | 64.1%            | 25.9%                          |
+| `SRR6816017`  | 53.2%            | 36.2%                          |
 
 <br>
 
 > [!IMPORTANT]  
-> It's importat to notice the difference between **optical** and **non optical duplicates** and 
+> It's important to notice the difference between **optical** and **non optical duplicates**  
+>
 > **Optical duplicates**: It's a type of sequencing artefact, which happens when a single amplification cluster is incorrectly detected as multiple clusters by the optical sensor of the sequencing instrument 👉 [Documentation: MarkDuplicates (Picard)](https://gatk.broadinstitute.org/hc/en-us/articles/360036834611-MarkDuplicates-Picard).   
-> To calculate this parameter, the optical duplicates parameter was not calculated. To do so, it's necessary to add the option `--READ_NAME_REGEX` and `--OPTICAL_DUPLICATE_PIXEL_DISTANCE ` to **MarkDuplicates** chunk.  
+> The samples used for this analysis, from SRA, show no information to calculate optical duplicates. To do so, it's necessary to add the option `--READ_NAME_REGEX` and `--OPTICAL_DUPLICATE_PIXEL_DISTANCE ` to **picard MarkDuplicates** chunk.  
 >
 > **Duplicate Pairs nonoptical**: Another type of artifact, where identical DNA/RNA fragments are generated during library preparation, primarily via PCR amplification, rather than from optical sensor errors on the sequencer.
 >
@@ -748,7 +856,7 @@ Bulk_rnaseq/
 > The read names contain full flow cell metadata → Optical duplicates **can** be calculated.
 > 
 > **What to do**:
-> - If your bulk RA-seq data is from SRA (like this tutorial): **Accept that optical duplicates cannot be calculable** – this is normal.
+> - If your bulk RNA-seq data is from SRA (like this tutorial): **Accept that optical duplicates cannot be calculable** – this is normal.
 > - If your data is from your own sequencing run: Use the original FASTQ files with full read names.
 > - Even without optical duplicate detection, other duplication metrics (`PERCENT_DUPLICATION`, `ESTIMATED_LIBRARY_SIZE`, and the duplicate set histogram) are still valid and useful for QC.
 > 
