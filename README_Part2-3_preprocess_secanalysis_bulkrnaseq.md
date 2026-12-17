@@ -229,8 +229,8 @@ Bulk_rnaseq/
 │                   └── multiqc_report.html
 ├── reference
 └── scripts
-    ├── RNA1_PRJNA437330_preprocessing_1_3.sh
-    └── sra_PRJNA437330.sh 
+    ├── sra_PRJNA437330.sh
+    └── RNA1_PRJNA437330_preprocessing_1_3.sh
 
 ```
 <br>
@@ -240,7 +240,9 @@ Bulk_rnaseq/
 **FastQC** reports, for both samples and for each R1 and R2, show:
 
 - Sequence length of 75bp and zero sequences flagged as poor quality  
-- Good **Per base sequence quality**, but the first 5bp show lower quality than the rest  
+- Good **Per base sequence quality**.  
+  - The first (1bp) might be trimmed because has a small fraction of **base N content**.  
+  - The last base (75bp) shows lower quality than the rest, but it can be left untrimmed.
 - Warning sign in **Per base sequence content**  
 - Levels of **duplication** high
 - There are **overrepresented sequences** and observed **adapter content**
