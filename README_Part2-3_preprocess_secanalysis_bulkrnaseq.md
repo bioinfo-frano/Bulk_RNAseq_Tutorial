@@ -390,14 +390,10 @@ echo
 > `SAMPLE` corresponds to the name of a sample (dataset) of the list `SAMPLES=(SRR6815993 SRR6816017)`, whose elements are:  
 > - `SRR6815993`  
 > - `SRR6816017`  
->  
 > Therefore, during the iteration of the loop, the generated full paths within `$PROJECT_DIR/*` will be:  
->  
 > - `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6815993`  -> first iteration / loop  
 > - `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6816017`  -> second iteration / loop  
 > - No more elements -> stop any other iteration / loop  
->
->
 > **Cutadapt options used**:  
 >
 > `-a / -A`: Remove Illumina Nextera adapter sequences from Read 1 and Read 2.  
