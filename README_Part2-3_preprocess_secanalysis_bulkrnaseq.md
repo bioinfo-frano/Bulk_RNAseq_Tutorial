@@ -1239,6 +1239,11 @@ $$
 =42.47\%
 $$  
   
+$$
+\frac{4{,}930{,}538}{11{,}609{,}592} \times 100 = 42.47\%
+$$
+
+
 The infected sample has approximately 11.36 percentage points more duplication.
   
 This is a notable difference.
