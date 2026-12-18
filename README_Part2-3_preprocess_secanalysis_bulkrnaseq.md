@@ -1130,12 +1130,10 @@ Because your data are paired-end, each duplicate read pair contributes two dupli
 The relationship is:   
   
 $$
-\[
 \text{Total duplicate records} =
 \text{Unpaired read duplicates}
 +
 2 \times \text{Read-pair duplicates}
-\]
 $$
   
 Let's verify it for both samples.  
@@ -1143,19 +1141,15 @@ Let's verify it for both samples.
 **Mock**  
   
 $$
-\[
 449,555 + (2 \times 1,672,158)
 =3,793,871
-\]
 $$
 
 **Infected**  
   
 $$
-\[
 449,508 + (2 \times 2,240,515)
 =4,930,538
-\]
 $$
 
   
@@ -1188,27 +1182,21 @@ Picard reports:
 Picard calculates duplication using the reads examined by MarkDuplicates. In your case, the denominator is:
   
 $$  
-\[
 \text{Unpaired reads examined}
 +
 2 \times \text{Read pairs examined}
-\]
 $$
   
 **For mock**:
 
 $$
-\[
 573,371+(2\times5,811,625)=12,196,621
-\]
 $$
   
 **For infected**:
 
 $$
-\[
 547,162+(2\times5,531,215)=11,609,592
-\]
 $$
   
 These denominators correspond exactly to the primary mapped reads reported by flagstat.
@@ -1216,20 +1204,16 @@ These denominators correspond exactly to the primary mapped reads reported by fl
 **Therefore**:
 
 $$
-\[
 \text{Percent duplication} =
 \frac{\text{Duplicate records}}{\text{Primary mapped records}}
 \times100
-\]
 $$
   
 **For the mock sample**:
 
 $$
-\[
 \frac{3,793,871}{12,196,621}\times100
 =31.11\%
-\]
 $$
   
 $$
@@ -1243,12 +1227,6 @@ $$
 =42.47\%
 $$  
   
-$$
-\frac{4{,}930{,}538}{11{,}609{,}592} \times 100 = 42.47\text{%}
-$$
-
-
-
 The infected sample has approximately 11.36 percentage points more duplication.
   
 This is a notable difference.
