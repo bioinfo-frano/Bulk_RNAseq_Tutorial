@@ -1231,6 +1231,10 @@ $$
 =31.11\%
 \]
 $$
+  
+$$
+\frac{3,793,871}{12,196,621}\times 100 = 31.11\%
+$$  
     
 **For the infected sample**:
 
@@ -1240,8 +1244,9 @@ $$
 $$  
   
 $$
-\frac{4{,}930{,}538}{11{,}609{,}592} \times 100 = 42.47{%}\%
+\frac{4{,}930{,}538}{11{,}609{,}592} \times 100 = 42.47\%
 $$
+
 
 
 The infected sample has approximately 11.36 percentage points more duplication.
