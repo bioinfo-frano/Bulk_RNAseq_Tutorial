@@ -1311,7 +1311,8 @@ The histogram is useful for understanding library complexity and duplicate-set d
 | Percent duplication | 31.11% | 42.47% | Higher in infected |
 | Estimated library size | 8,051,373 | 4,821,964 | Lower in infected |
 | Optical duplicate pairs | 0 | 0 | Expected for SRA read names |
-  
+
+<br>  
   
 Observations:  
 
@@ -1321,7 +1322,6 @@ Observations:
   
 <br>
 
-<br>
 ### 2. Determination of strandedness
 
 During transcription, RNA polymerase reads the DNA **template** strand in the 3'→5' direction and synthesizes mRNA in the 5'→3' direction. The opposite DNA strand is the **coding** strand, which has the same sequence as the mRNA. Genes can be encoded on either strand, producing overlapping mRNAs when transcribed from opposite strands.
