@@ -1181,7 +1181,7 @@ Therefore, the duplicate reads remain in the BAM. They are marked, not removed.
 Picard reports:
   
 | Sample | `PERCENT_DUPLICATION` | Converted into percentages |
-|---|---:|
+|---|---|---:|
 | Mock | 0.311059 | 31.11% |
 | Infected | 0.424695 | 42.47% |
 
