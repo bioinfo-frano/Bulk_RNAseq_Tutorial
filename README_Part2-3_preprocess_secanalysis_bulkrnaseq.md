@@ -1139,6 +1139,7 @@ $$
 $$
   
 Let's verify it for both samples.  
+  
 **Mock**  
   
 $$
