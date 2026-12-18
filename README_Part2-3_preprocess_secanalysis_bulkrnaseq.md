@@ -1056,8 +1056,9 @@ D. **Mates mapped to different chromosomes**
 The infected sample has more records in this category. This can arise from discordant alignments, repetitive regions, mapping ambiguity or other biological and technical factors. These numbers alone should not be interpret as evidence of contamination or poor sequencing quality.
   
 <br>
-2. **Picard `MarkDuplicates` : duplication and library complexity**  
-  
+
+2. **`picard MarkDuplicates`: duplication and library complexity**  
+   
 **Comparison of Picard metrics** `*_dedup_metrics.txt`
 
 | Metric | Mock | Infected |
@@ -1117,6 +1118,7 @@ Exact agreement again.
 These comparisons demonstrate that Picard and samtools are reporting consistent information about the same BAM files.  
 
 <br>
+
 3. **Understanding duplicate marking**  
 
 Picard distinguishes between:  
@@ -1125,7 +1127,8 @@ Picard distinguishes between:
 
 Because your data are paired-end, each duplicate read pair contributes two duplicate alignment records to the BAM.
 
-The relationship is:  
+The relationship is:   
+  
 $$
 \[
 \text{Total duplicate records} =
@@ -1136,7 +1139,8 @@ $$
 $$
   
 Let's verify it for both samples.  
-**Mock**
+**Mock**  
+  
 $$
 \[
 449,555 + (2 \times 1,672,158)
@@ -1144,14 +1148,17 @@ $$
 \]
 $$
 
-**Infected**
+**Infected**  
+  
 $$
 \[
 449,508 + (2 \times 2,240,515)
 =4,930,538
 \]
 $$
-Comparison:
+
+  
+Comparison:  
 
 | Duplicate measure | Mock | Infected |
 |---|---:|---:|
