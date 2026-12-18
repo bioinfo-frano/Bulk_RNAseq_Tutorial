@@ -10,7 +10,7 @@
 - [Bash: Secondary analysis](#bash-secondary-analysis) 
     - [1. Alignment / marking duplicates & QC](#bash-secondary-analysis)  
     - [2. Determination of strandedness](#2-determination-of-strandedness)  
-    - [featureCounts: Gene-level paired-end read quantification](#3-featurecounts-gene-level-paired-end-read-quantification)  
+    - [3. featureCounts: Gene-level paired-end read quantification](#3-featurecounts-gene-level-paired-end-read-quantification)  
 - [Nextflow: Preprocessing](#i-nextflow-preprocessing)  
 - [Nextflow: Alignment and mark duplicates](#ii-nextflow-alignment-and-mark-duplicates)  
 - [Nextflow: Gene-level paired-end read quantification](#iii-nextflow-gene-level-paired-end-read-quantification)  
