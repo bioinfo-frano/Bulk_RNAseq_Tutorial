@@ -1406,11 +1406,12 @@ Chromosomes don't show prefix `chr` for both datasets.
 
 Since it was created a **BED12** file without `chr` prefix called `gencode.v38.annotation.nochr.clean.bed`, then we can use this for the strandedness analysis.  
 
-1. Navigate to ~/path/to/Bulk_rnaseq/scripts  
-2. Create file `strandedness_PRJNA437330.sh`
-3. Copy/paste/save the bash script here below into the `strandedness_PRJNA437330.sh`  
-
-
+1. Navigate to ~/path/to/Bulk_rnaseq/scripts    
+2. Create file `strandedness_PRJNA437330.sh`  
+3. Copy/paste/save the bash script here below into the `strandedness_PRJNA437330.sh`   
+  
+**Bash script: strandedness** 
+  
 ```bash
 
 #!/bin/bash
@@ -1423,11 +1424,11 @@ set -euo pipefail
 #~ # ###################
 
 
-TRANSCRIPTOMICS="$1"						# set the path, e.g. /home/frano/Desktop/Transcriptomics/Bulk_rnaseq/
+TRANSCRIPTOMICS="$1"						# set the path, e.g. ~/path/to/Bulk_rnaseq/
 DATA_DIR="$TRANSCRIPTOMICS/data"
 PROJECT_NAME="PRJNA437330"   			# Literally, the project's name: PRJNA437330
-PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"	# e.g. /home/frano/Desktop/Transcriptomics/Bulk_rnaseq/data/PRJNA437330
-REF_DIR="$TRANSCRIPTOMICS/reference"	# e.g. /home/frano/Desktop/Transcriptomics/Bulk_rnaseq/reference
+PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"	# e.g. ~/path/to/Bulk_rnaseq/data/PRJNA437330
+REF_DIR="$TRANSCRIPTOMICS/reference"	# e.g. ~/path/to/Bulk_rnaseq/reference
 INTERVALS="$REF_DIR/intervals"
 
 BED12_NOCHR="$INTERVALS/gencode.v38.annotation.nochr.clean.bed"
@@ -1626,68 +1627,212 @@ The tool that calculates this, which considers the strandedness and the metadata
 
 <br>
 
+**Step 1**: Generate a GTF file without prefix "chr"    
+   
+Since the BAM files `SRR6815993.dedup.bam` and `SRR6816017.dedup.bam` showed no presence of "chr" prefix, we must therefore use a GTF file without this prefix in order to make the generation of the gene matrix compatible between BAM and GTF files.
 
+1. Create `stripping_chr_from_GTF_nochr.sh`    
+2. Copy/paste/save the script here below to the `.sh` file   
+  
+**Bash script: Generation of GTF file without 'chr' prefix**   
+  
+```bash
+#!/bin/bash
+
+set -euo pipefail
+
+#~ # ###################
+#~ # PATHS
+#~ # ###################
+
+TRANSCRIPTOMICS="$1"		## set the path, e.g. ~/path/to/Bulk_rnaseq/
+INTERVALS="$TRANSCRIPTOMICS/reference/intervals"
+GTF="$INTERVALS"/gencode.v38.annotation.gtf.gz
+GTF_NOCHR="$INTERVALS"/gencode.v38.annotation.nochr.gtf.gz
+
+echo
+echo "======= CREATING GTF WITHOUT 'chr' PREFIX ======="
+
+zcat "$GTF" |
+    sed -E 's/^chrM/MT/; s/^chr//' |
+    gzip -c > "$GTF_NOCHR"
+
+# Validate the compressed output
+gzip -tv "$GTF_NOCHR"
+
+echo
+echo "GTF conversion completed successfully."
+echo "Output: $GTF_NOCHR"
+
+
+echo 
+echo "======= Verification of GTF WITHOUT 'chr' PREFIX ======="
+
+zcat "$GTF_NOCHR" | awk '!/^#/ {print $1}' | sort -u | awk 'NR<=26{print}'
+
+echo
+echo "======= Printing first 3 lines of GTF with and without 'chr' PREFIX ======="
+echo
+
+echo "GTF with"
+zcat "$GTF" | awk '!/^#/' | awk 'NR<=3{print}'
+echo
+echo "GTF without 'chr'"
+zcat "$GTF_NOCHR" | awk '!/^#/' | awk 'NR<=3{print}'
+echo
+
+```
+
+Output:
+
+```bash
+======= CREATING GTF WITHOUT 'chr' PREFIX =======
+/path/to/intervals/gencode.v38.annotation.nochr.gtf.gz:	 OK
+
+GTF conversion completed successfully.
+Output: /path/to/intervals/gencode.v38.annotation.nochr.gtf.gz
+
+======= Verification of GTF WITHOUT 'chr' PREFIX =======
+1
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+2
+20
+21
+22
+3
+4
+5
+6
+7
+8
+9
+MT
+X
+Y
+
+======= Printing first 3 lines of GTF with and without 'chr' PREFIX =======
+
+GTF with
+chr1	HAVANA	gene	11869	14409	.	+	.	gene_id "ENSG00000223972.5"; gene_type "transcribed_unprocessed_pseudogene"; gene_name "DDX11L1"; level 2; hgnc_id "HGNC:37102"; havana_gene "OTTHUMG00000000961.2";
+
+GTF without 'chr'
+1	HAVANA	gene	11869	14409	.	+	.	gene_id "ENSG00000223972.5"; gene_type "transcribed_unprocessed_pseudogene"; gene_name "DDX11L1"; level 2; hgnc_id "HGNC:37102"; havana_gene "OTTHUMG00000000961.2";
+
+```
+  
+**Step 2**: Create a bash script to run `featureCounts`
+  
+1. Create `RNA1_PRJNA437330_featureCounts_3_3.sh`    
+2. Copy/paste/save the script here below to the `.sh` file  
+  
 **Bash script: featureCounts**
 
 ```bash
-BED12_NOCHR="$DATA_DIR/reference/intervals/gencode.v38.annotation.nochr.clean.bed"
-COUNTS_DIR="$RESULTS/raw_counts"
-INTERVAL_GTF="$DATA_DIR/reference/intervals/gencode.v38.annotation.gtf.gz"
-QC_POST_STRAND_COUNTS="$RESULTS/qc_strandedness_rawcounts"
-QC_POST_ALIGN_RSEQC="$RESULTS/qc_post_align_rseqc"
+#!/bin/bash
 
-mkdir -p "$COUNTS_DIR"
+set -euo pipefail
 
-# Build an array of BAM files
-BAM_FILES=()   # ← Initialize empty array
 
-for i in "${!SAMPLES[@]}"; do
-  SAMPLE_ID="${SAMPLES[$i]}"
-  BAM_FILES+=("$ALIGNMENT/${SAMPLE_ID}.dedup.bam")
-done
+#~ # ###################
+#~ # PATHS
+#~ # ###################
 
-echo "BAM files to process: ${BAM_FILES[@]}"
+TRANSCRIPTOMICS="$1"		## set the path, e.g. ~/path/to/Bulk_rnaseq/
+DATA_DIR="$TRANSCRIPTOMICS/data"
+PROJECT_NAME="PRJNA437330"   # Literally, the project's name: PRJNA437330
+PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/path/to/Bulk_rnaseq/data/PRJNA437330
+ 
+THREADS=10
+
+
+QC="$PROJECT_DIR/qc"                    # ~/path/to/Bulk_rnaseq/data/PRJNA437330/qc
+
+REF="$TRANSCRIPTOMICS/reference"	# e.g. ~/path/to/Bulk_rnaseq/reference
+INTERVALS="$REF/intervals"
+GTF="$INTERVALS/gencode.v38.annotation.gtf.gz"
+
+COUNTS="$PROJECT_DIR/gene_counts"
+OUTPUT="$COUNTS/PRJNA437330_gene_counts.txt"
+mkdir -p "$COUNTS"
+
+LOG="$COUNTS/featureCounts.log"
+
+MOCK_ID="SRR6815993"
+INFECTED_ID="SRR6816017"
+
+SAMPLES=("$MOCK_ID" "$INFECTED_ID")
+
+
+#~ # ###################
+#~ # RUN FEATURECOUNTS
+#~ # ###################
+
+
 echo ""
-
 echo "####################################"
 echo "## Running featureCounts          ##"
 echo "## Generating combined count      ##"
 echo "## matrix for all samples         ##"
 echo "####################################"
-
 echo
 
 featureCounts \
-  -T "$THREADS" \
-  --countReadPairs \
-  # -s 0: unstranded library (see strandedness section)
-  -s 0 \
-  -a "$INTERVAL_GTF" \
-  -o "$COUNTS_DIR/raw_counts.txt" \
-  -t exon \
-  -g gene_id \
-  --extraAttributes gene_name \
-  -p \
-  "${BAM_FILES[@]}"
+    -T "$THREADS" \
+    -p \
+    --countReadPairs \
+    -B \
+    -C \
+    -s 0 \
+    -t exon \
+    -g gene_id \
+    -a "$GTF" \
+    -o "$OUTPUT" \
+    "$PROJECT_DIR/$MOCK_ID/aligned/${MOCK_ID}.dedup.bam" \
+    "$PROJECT_DIR/$INFECTED_ID/aligned/${INFECTED_ID}.dedup.bam" \
+    > "$LOG" 2>&1
 
 echo
 echo "########################################"
 echo "## featureCounts completed successfully"
 echo "########################################"
-echo "Output: $COUNTS_DIR/raw_counts.txt"
-echo "Summary: $COUNTS_DIR/raw_counts.txt.summary"
-
-echo
-echo "Summary statistics:"
-echo "========================================"
-cat "$COUNTS_DIR/raw_counts.txt.summary"
-echo "========================================"
 
 ```
 
 <br>
 
 The output of featureCounts will show a `.txt` file containing a table, showing metadata per gene in columns 1-6, and the so-called **raw counts** on the seventh column, which shows the counting information. **The count column is named after each BAM file** and the columns are: Geneid, Chr (chromosome), Start, End, Strand, Length, SRR6815993.dedup.bam (dataset) 
+
+Important: `-s 0` is just a placeholder here. Replace it with the strandedness result.
+
+A few explanations:
+
+| Option | Purpose |
+|---|---|
+| `-T 8` | Uses eight threads |
+| `-p` | Specifies paired-end data |
+| `--countReadPairs` | Counts read pairs as fragments rather than counting individual reads |
+| `-B` | Requires both ends of a pair to be successfully mapped |
+| `-C` | Excludes chimeric fragments |
+| `-s` | Specifies strandedness |
+| `-t exon` | Counts reads overlapping exons |
+| `-g gene_id` | Aggregates exon counts by gene ID |
+| `-a` | Supplies the GTF annotation |
+| `-o` | Specifies the output count file |
+
+The output will contain the gene counts for both samples in one matrix, along with a separate summary file.
+
+One important detail: featureCounts uses the GTF directly; you do not need the BED12 annotation for this step.
+
+Also, make sure the GTF chromosome names match your BAM chromosome names before running this command.
 
 
 
