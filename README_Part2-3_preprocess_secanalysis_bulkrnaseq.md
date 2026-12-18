@@ -1235,10 +1235,8 @@ $$
 **For the infected sample**:
 
 $$
-\[
 \frac{4,930,538}{11,609,592}\times100
 =42.47\%
-\]
 $$  
   
 The infected sample has approximately 11.36 percentage points more duplication.
