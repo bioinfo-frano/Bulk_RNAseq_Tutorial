@@ -911,8 +911,8 @@ Bulk_rnaseq
 
 ### Interpreting alignment and duplicate reports
 
-1. `samtools flagstat`: alignment statistics
-
+1. **`samtools flagstat`: alignment statistics**  
+  
 `samtools flagstat` summarises the alignment records in a BAM file. It reports information about mapped reads, paired-end relationships, secondary alignments and duplicate flags.
 
 An important distinction: **flagstat counts alignment records**, not necessarily unique sequenced reads. A read that maps to multiple genomic locations can contribute more than one alignment record.  
@@ -991,10 +991,12 @@ The `+ 0` notation means that zero records were classified as QC-failed. That is
 | Mate mapped to a different chromosome | 42,370 | 76,244 |
 | Different chromosome, MAPQ ≥ 5 | 24,144 | 41,020 |
 
-  
+<br>
+
 **Interpreting the main metrics**  
 
-A. Total, primary and secondary alignments
+A. **Total, primary and secondary alignments**  
+  
 | Metric | Mock | Infected |
 |---|---:|---:|
 | Primary | 12,924,648 | 12,361,498 |
@@ -1012,7 +1014,8 @@ For example, repetitive genomic regions, homologous sequences and reads with lim
 
 This is worth recording, but it does not automatically indicate a problem with the infected sample.  
 
-B. Mapping rate  
+B. **Mapping rate**
+  
 There are two mapping percentages in your output:
   
 | Mapping statistic | Mock | Infected |
@@ -1028,7 +1031,7 @@ These are good alignment rates for your host-reference alignment.
 These alignment are against the human reference genome and do not measure Salmonella transcript abundance.
   
   
-C. Paired-end alignment
+C. **Paired-end alignment**  
 
 | Metric | Mock | Infected |
 |---|---:|---:|
@@ -1037,13 +1040,13 @@ C. Paired-end alignment
 | Both mates mapped | 5,811,625 pairs | 5,531,215 pairs |
 | Singletons | 4.44% | 4.43% |
 
-**Both mates mapped** means that both reads in a pair have an alignment.  
-**Properly paired** means that the pair also satisfies the expected orientation and distance criteria used by the aligner.  
+**Both mates mapped**: means that both reads in a pair have an alignment.  
+**Properly paired**: means that the pair also satisfies the expected orientation and distance criteria used by the aligner.  
 
 Therefore, a pair can have both mates mapped but not be classified as properly paired.
   
   
-D. Mates mapped to different chromosomes
+D. **Mates mapped to different chromosomes**
 
 | Metric | Mock | Infected |
 |---|---:|---:|
@@ -1053,8 +1056,8 @@ D. Mates mapped to different chromosomes
 The infected sample has more records in this category. This can arise from discordant alignments, repetitive regions, mapping ambiguity or other biological and technical factors. These numbers alone should not be interpret as evidence of contamination or poor sequencing quality.
   
 <br>
-2. Picard `MarkDuplicates`: duplication and library complexity
-
+2. **Picard `MarkDuplicates` : duplication and library complexity**  
+  
 **Comparison of Picard metrics** `*_dedup_metrics.txt`
 
 | Metric | Mock | Infected |
@@ -1071,7 +1074,7 @@ The infected sample has more records in this category. This can arise from disco
 | **Estimated library size** | **8,051,373** | **4,821,964** |
 
 
-A. Unpaired reads examined  
+A. **Unpaired reads examined**  
 These are reads whose mates were not successfully mapped as part of a pair and which Picard examines individually.  
 
 They match the flagstat singleton counts:   
@@ -1079,38 +1082,42 @@ They match the flagstat singleton counts:
 | Sample | Picard | flagstat singletons |
 |---|---:|---:|
 | Mock | 573,371 | 573,371 |
-| Infected | 547,162 | 547,162 |  
+| Infected | 547,162 | 547,162 |
+  
 Exact agreement.   
   
-B. Read pairs examined  
+B. **Read pairs examined**  
 Picard reports pairs, whereas flagstat reports individual alignment records.   
 
-| Sample | Picard read pairs | × 2 | flagstat: both mates mapped |
+| Sample | Picard read pairs examined | × 2 | flagstat: both mates mapped |
 |---|---:|---:|---:|
 | Mock | 5,811,625 | 11,623,250 | 11,623,250 |
-| Infected | 5,531,215 | 11,062,430 | 11,062,430 |  
+| Infected | 5,531,215 | 11,062,430 | 11,062,430 |
+  
 Exact agreement.  
   
-C. Secondary/supplementary records  
+C. **Secondary/supplementary records**  
 
 | Sample | Picard | flagstat secondary |
 |---|---:|---:|
 | Mock | 4,073,816 | 4,073,816 |
-| Infected | 7,769,049 | 7,769,049 |  
+| Infected | 7,769,049 | 7,769,049 |
+  
 Again, exact agreement.
 
-D. Unmapped reads  
+D. **Unmapped reads**  
 
 | Sample | Picard | Calculated from flagstat |
 |---|---:|---:|
 | Mock | 728,027 | 12,924,648 − 12,196,621 = 728,027 |
-| Infected | 751,906 | 12,361,498 − 11,609,592 = 751,906 |  
+| Infected | 751,906 | 12,361,498 − 11,609,592 = 751,906 |
+
 Exact agreement again.
   
 These comparisons demonstrate that Picard and samtools are reporting consistent information about the same BAM files.  
 
 <br>
-3. Understanding duplicate marking  
+3. **Understanding duplicate marking**  
 
 Picard distinguishes between:  
 - UNPAIRED_READ_DUPLICATES: duplicate individual reads.  
@@ -1145,21 +1152,10 @@ Comparison:
 | Total duplicate records (calculated) | 3,793,871 | 4,930,538 |
 | flagstat duplicate records | 3,793,871 | 4,930,538 |
 | Agreement | Exact | Exact |  
-
-<br>
-
-6. Comparison between Picard metrics (*_dedup_metrics.txt) versus samtools flagstat (*.flagstat.txt)
-
-| Measurement | Picard metrics | `samtools flagstat` | Interpretation |
-|---|---:|---:|---|
-| Unpaired reads examined | 573,371 | 573,371 singletons | Exact match |
-| Read pairs examined | 5,811,625 pairs | 11,623,250 records with both mates mapped | Exact match after multiplying pairs by 2 |
-| Secondary alignments | 4,073,816 | 4,073,816 secondary | Exact match |
-| Unpaired read duplicates | 449,555 | Included in duplicate total | Component of duplicate count |
-| Read-pair duplicates | 1,672,158 pairs | Included in duplicate total | Each pair contributes two duplicate records |
-| Total duplicate records | 3,793,871 | 3,793,871 duplicates | Exact match |
-
-This is a very good consistency check.
+  
+This confirms that the duplicate flags assigned by Picard are present in the BAM files and correctly recognised by samtools.
+Remember, the `picard MarkDuplicates` has: `REMOVE_DUPLICATES=false`
+Therefore, the duplicate reads remain in the BAM. They are marked, not removed.
 
 <br>
 
