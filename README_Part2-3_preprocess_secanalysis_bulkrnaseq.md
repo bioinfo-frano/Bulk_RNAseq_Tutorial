@@ -909,8 +909,16 @@ Bulk_rnaseq
 
 <br>
 
-5. Interpretation of `samtools flagstat` report
+### Interpreting alignment and duplicate reports
 
+1. `samtools flagstat`: alignment statistics
+
+`samtools flagstat` summarises the alignment records in a BAM file. It reports information about mapped reads, paired-end relationships, secondary alignments and duplicate flags.
+
+An important distinction: **flagstat counts alignment records**, not necessarily unique sequenced reads. A read that maps to multiple genomic locations can contribute more than one alignment record.  
+  
+Example of `samtools flagstat`report: `SRR6815993.flagstat.txt`  
+  
 ```text
 16998464 + 0 in total (QC-passed reads + QC-failed reads)
 12924648 + 0 primary
@@ -961,6 +969,200 @@ The `+ 0` notation means that zero records were classified as QC-failed. That is
 `11334958 + 0 properly paired (87.70% : N/A)` : 87.70% of primary alignment records belong to pairs that HISAT2/SAMtools classify as properly paired. The remaining records are not necessarily errors. They can include singletons, discordant pairs and other alignments that do not satisfy the proper-pair criteria.
 
 <br>
+
+**Summary of both flagstat samples**
+
+| Metric | Mock (SRR6815993) | Infected (SRR6816017) |
+|---|---:|---:|
+| Total alignment records | 16,998,464 | 20,130,547 |
+| Primary records | 12,924,648 | 12,361,498 |
+| Secondary records | 4,073,816 | 7,769,049 |
+| Supplementary records | 0 | 0 |
+| Duplicate records | 3,793,871 | 4,930,538 |
+| Primary duplicate records | 3,793,871 | 4,930,538 |
+| Mapped records (including secondary) | 16,270,437 (95.72%) | 19,378,641 (96.26%) |
+| Primary mapped records | 12,196,621 (94.37%) | 11,609,592 (93.92%) |
+| Paired reads in sequencing | 12,924,648 | 12,361,498 |
+| Read 1 | 6,462,324 | 6,180,749 |
+| Read 2 | 6,462,324 | 6,180,749 |
+| Properly paired records | 11,334,958 (87.70%) | 10,604,014 (85.78%) |
+| Both mates mapped | 11,623,250 | 11,062,430 |
+| Singletons | 573,371 (4.44%) | 547,162 (4.43%) |
+| Mate mapped to a different chromosome | 42,370 | 76,244 |
+| Different chromosome, MAPQ ≥ 5 | 24,144 | 41,020 |
+
+  
+**Interpreting the main metrics**  
+
+A. Total, primary and secondary alignments
+| Metric | Mock | Infected |
+|---|---:|---:|
+| Primary | 12,924,648 | 12,361,498 |
+| Secondary | 4,073,816 | 7,769,049 |
+| Total | 16,998,464 | 20,130,547 |
+
+- **Primary alignments**: the primary alignment selected for each read.
+- **Secondary alignments**: additional reported alignments for reads that map to multiple genomic locations.
+- **Supplementary alignments**: additional alignment segments, often associated with split or chimeric alignments.
+Both samples have zero supplementary alignments.
+  
+The infected sample has substantially more secondary alignments. This suggests that a larger proportion of its reads have multiple possible mapping locations.
+  
+For example, repetitive genomic regions, homologous sequences and reads with limited sequence uniqueness can contribute to this.  
+
+This is worth recording, but it does not automatically indicate a problem with the infected sample.  
+
+B. Mapping rate  
+There are two mapping percentages in your output:
+  
+| Mapping statistic | Mock | Infected |
+|---|---:|---:|
+| Mapped, including secondary | 95.72% | 96.26% |
+| Primary mapped | 94.37% | 93.92% |
+
+For assessing how many sequenced reads successfully aligned, the focus should be on the **primary mapping percentage**.
+
+- Mock: 94.37%.
+- Infected: 93.92%.
+These are good alignment rates for your host-reference alignment.
+These alignment are against the human reference genome and do not measure Salmonella transcript abundance.
+  
+  
+C. Paired-end alignment
+
+| Metric | Mock | Infected |
+|---|---:|---:|
+| Read pairs sequenced | 6,462,324 | 6,180,749 |
+| Properly paired records | 87.70% | 85.78% |
+| Both mates mapped | 5,811,625 pairs | 5,531,215 pairs |
+| Singletons | 4.44% | 4.43% |
+
+**Both mates mapped** means that both reads in a pair have an alignment.  
+**Properly paired** means that the pair also satisfies the expected orientation and distance criteria used by the aligner.  
+
+Therefore, a pair can have both mates mapped but not be classified as properly paired.
+  
+  
+D. Mates mapped to different chromosomes
+
+| Metric | Mock | Infected |
+|---|---:|---:|
+| Different chromosome | 42,370 | 76,244 |
+| Different chromosome, MAPQ ≥ 5 | 24,144 | 41,020 |
+
+The infected sample has more records in this category. This can arise from discordant alignments, repetitive regions, mapping ambiguity or other biological and technical factors. These numbers alone should not be interpret as evidence of contamination or poor sequencing quality.
+  
+<br>
+2. Picard `MarkDuplicates`: duplication and library complexity
+
+**Comparison of Picard metrics** `*_dedup_metrics.txt`
+
+| Metric | Mock | Infected |
+|---|---:|---:|
+| Library ID | SRX3772957 | SRX3772981 |
+| Unpaired reads examined | 573,371 | 547,162 |
+| Read pairs examined | 5,811,625 | 5,531,215 |
+| Secondary/supplementary records | 4,073,816 | 7,769,049 |
+| Unmapped reads | 728,027 | 751,906 |
+| Unpaired read duplicates | 449,555 | 449,508 |
+| Read-pair duplicates | 1,672,158 | 2,240,515 |
+| Optical duplicate pairs | 0 | 0 |
+| **Percent duplication** | **31.11%** | **42.47%** |
+| **Estimated library size** | **8,051,373** | **4,821,964** |
+
+
+A. Unpaired reads examined  
+These are reads whose mates were not successfully mapped as part of a pair and which Picard examines individually.  
+
+They match the flagstat singleton counts:   
+
+| Sample | Picard | flagstat singletons |
+|---|---:|---:|
+| Mock | 573,371 | 573,371 |
+| Infected | 547,162 | 547,162 |  
+Exact agreement.   
+  
+B. Read pairs examined  
+Picard reports pairs, whereas flagstat reports individual alignment records.   
+
+| Sample | Picard read pairs | × 2 | flagstat: both mates mapped |
+|---|---:|---:|---:|
+| Mock | 5,811,625 | 11,623,250 | 11,623,250 |
+| Infected | 5,531,215 | 11,062,430 | 11,062,430 |  
+Exact agreement.  
+  
+C. Secondary/supplementary records  
+
+| Sample | Picard | flagstat secondary |
+|---|---:|---:|
+| Mock | 4,073,816 | 4,073,816 |
+| Infected | 7,769,049 | 7,769,049 |  
+Again, exact agreement.
+
+D. Unmapped reads  
+
+| Sample | Picard | Calculated from flagstat |
+|---|---:|---:|
+| Mock | 728,027 | 12,924,648 − 12,196,621 = 728,027 |
+| Infected | 751,906 | 12,361,498 − 11,609,592 = 751,906 |  
+Exact agreement again.
+  
+These comparisons demonstrate that Picard and samtools are reporting consistent information about the same BAM files.  
+
+<br>
+3. Understanding duplicate marking  
+
+Picard distinguishes between:  
+- UNPAIRED_READ_DUPLICATES: duplicate individual reads.  
+- READ_PAIR_DUPLICATES: duplicate paired-end fragments.  
+
+Because your data are paired-end, each duplicate read pair contributes two duplicate alignment records to the BAM.
+
+The relationship is:
+\[
+\text{Total duplicate records} =
+\text{Unpaired read duplicates}
++
+2 \times \text{Read-pair duplicates}
+\]
+Let's verify it for both samples.
+Mock
+\[
+449,555 + (2 \times 1,672,158)
+=3,793,871
+\]
+Infected
+\[
+449,508 + (2 \times 2,240,515)
+=4,930,538
+\]
+Comparison:
+
+| Duplicate measure | Mock | Infected |
+|---|---:|---:|
+| Unpaired read duplicates | 449,555 | 449,508 |
+| Read-pair duplicates | 1,672,158 | 2,240,515 |
+| Total duplicate records (calculated) | 3,793,871 | 4,930,538 |
+| flagstat duplicate records | 3,793,871 | 4,930,538 |
+| Agreement | Exact | Exact |  
+
+<br>
+
+6. Comparison between Picard metrics (*_dedup_metrics.txt) versus samtools flagstat (*.flagstat.txt)
+
+| Measurement | Picard metrics | `samtools flagstat` | Interpretation |
+|---|---:|---:|---|
+| Unpaired reads examined | 573,371 | 573,371 singletons | Exact match |
+| Read pairs examined | 5,811,625 pairs | 11,623,250 records with both mates mapped | Exact match after multiplying pairs by 2 |
+| Secondary alignments | 4,073,816 | 4,073,816 secondary | Exact match |
+| Unpaired read duplicates | 449,555 | Included in duplicate total | Component of duplicate count |
+| Read-pair duplicates | 1,672,158 pairs | Included in duplicate total | Each pair contributes two duplicate records |
+| Total duplicate records | 3,793,871 | 3,793,871 duplicates | Exact match |
+
+This is a very good consistency check.
+
+<br>
+
 
 ### 2. Determination of strandedness
 
@@ -1044,13 +1246,11 @@ Output:
 
 Chromosomes don't show prefix `chr` for both datasets.
 
-Since it was created a **BED12** file without `chr` prefix called `gencode.v38.annotation.nochr.clean.bed`, then we can use this for the strandedness analysis.
-
-<br>
+Since it was created a **BED12** file without `chr` prefix called `gencode.v38.annotation.nochr.clean.bed`, then we can use this for the strandedness analysis.  
 
 1. Navigate to ~/path/to/Bulk_rnaseq/scripts  
 2. Create file `strandedness_PRJNA437330.sh`
-3. Copy/paste/save the bash script here below into the `strandedness_PRJNA437330.sh`
+3. Copy/paste/save the bash script here below into the `strandedness_PRJNA437330.sh`  
 
 
 ```bash
@@ -1128,7 +1328,7 @@ Fraction of reads explained by "1+-,1-+,2++,2--": 0.4412
 ```
 <br>
 
-**Interpretation**  
+**Interpretation**   
 
 Read:  
 - R1 = 1  
@@ -1142,7 +1342,8 @@ So `1++` means: "Read 1 mapped to the + strand, and the gene is on the + strand.
 Group/Pattern 1: `"1++,1--,2+-,2-+": 0.4428` → **Forward stranded**   
 Group/Pattern 2: `"1+-, 1-+, 2++, 2--": 0.4422` → **Reverse stranded**  
 
-Both configurations occur at almost exactly the same frequency: 44.28% vs 44.22%
+These patterns represent the two possible orientations expected from strand-specific paired-end libraries.
+Both patterns occur at almost exactly the same frequency: 44.28% vs 44.22%
 
 This is typical of an **unstranded** library
 
@@ -1167,6 +1368,16 @@ The strandedness **describes** the relationship between the sequencing read and 
 
 <br>
 
+For a strongly strand-specific library, one group should dominate the other. Typically, you would expect one fraction to be substantially higher than the other, often above 0.8.  
+For an unstranded library, the two fractions are generally much more similar. Mock and infected sample show each of them pattern fractions almost identical. Neither pattern dominates. Therefore, the results are consistent with an ***unstranded RNA-seq library***, rather than a clearly forward- or reverse-stranded library.  
+
+**What does "Fraction of reads failed to determine" mean?**: RSeQC cannot assign these reads confidently to either orientation pattern.
+  
+This can happen for several reasons, including:  
+- Reads that do not overlap an annotated gene.  
+- Reads overlapping regions where strand assignment is ambiguous.  
+- Reads that cannot be confidently assigned using the supplied gene annotation.  
+  
 > [!IMPORTANT]  
 > A stranded kit preserves strand information for every transcript, **regardless of whether** the gene sits on the + strand or the − strand of the chromosome. The kit does not "prefer" genes on one strand. Whether the strandedness of reads is forward, reverse, or unstranded is crucially important for setting up the right `-s` parameter in featureCounts. If your library is reverse-stranded but you use `-s 1` (which means **forward stranded**), many reads will be discarded — sometimes half of them. This is the most common cause **of missing or under-counted genes.**
 
