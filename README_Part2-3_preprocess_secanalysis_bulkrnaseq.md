@@ -1195,14 +1195,16 @@ $$
 \]
 $$
   
-For mock:
+**For mock**:
+
 $$
 \[
 573,371+(2\times5,811,625)=12,196,621
 \]
 $$
   
-For infected:
+**For infected**:
+
 $$
 \[
 547,162+(2\times5,531,215)=11,609,592
@@ -1211,7 +1213,8 @@ $$
   
 These denominators correspond exactly to the primary mapped reads reported by flagstat.
   
-Therefore:
+**Therefore**:
+
 $$
 \[
 \text{Percent duplication} =
@@ -1220,7 +1223,8 @@ $$
 \]
 $$
   
-For the mock sample:
+**For the mock sample**:
+
 $$
 \[
 \frac{3,793,871}{12,196,621}\times100
@@ -1228,7 +1232,8 @@ $$
 \]
 $$
     
-For the infected sample:
+**For the infected sample**:
+
 $$
 \[
 \frac{4,930,538}{11,609,592}\times100
