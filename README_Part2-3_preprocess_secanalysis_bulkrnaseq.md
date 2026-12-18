@@ -1169,13 +1169,168 @@ Comparison:
 | flagstat duplicate records | 3,793,871 | 4,930,538 |
 | Agreement | Exact | Exact |  
   
-This confirms that the duplicate flags assigned by Picard are present in the BAM files and correctly recognised by samtools.
-Remember, the `picard MarkDuplicates` has: `REMOVE_DUPLICATES=false`
+This confirms that the duplicate flags assigned by Picard are present in the BAM files and correctly recognised by samtools.  
+  
+Remember, the `picard MarkDuplicates` has: `REMOVE_DUPLICATES=false`  
 Therefore, the duplicate reads remain in the BAM. They are marked, not removed.
 
 <br>
 
+4. **Percent duplication**: the most important difference between samples  
+  
+Picard reports:
+  
+| Sample | `PERCENT_DUPLICATION` | Converted into percentages |
+|---|---:|
+| Mock | 0.311059 | 31.11% |
+| Infected | 0.424695 | 42.47% |
 
+Picard calculates duplication using the reads examined by MarkDuplicates. In your case, the denominator is:
+  
+$$  
+\[
+\text{Unpaired reads examined}
++
+2 \times \text{Read pairs examined}
+\]
+$$
+  
+For mock:
+$$
+\[
+573,371+(2\times5,811,625)=12,196,621
+\]
+$$
+  
+For infected:
+$$
+\[
+547,162+(2\times5,531,215)=11,609,592
+\]
+$$
+  
+These denominators correspond exactly to the primary mapped reads reported by flagstat.
+  
+Therefore:
+$$
+\[
+\text{Percent duplication} =
+\frac{\text{Duplicate records}}{\text{Primary mapped records}}
+\times100
+\]
+$$
+  
+For the mock sample:
+$$
+\[
+\frac{3,793,871}{12,196,621}\times100
+=31.11\%
+\]
+$$
+    
+For the infected sample:
+$$
+\[
+\frac{4,930,538}{11,609,592}\times100
+=42.47\%
+\]
+$$  
+  
+The infected sample has approximately 11.36 percentage points more duplication.
+  
+This is a notable difference.
+
+<br>
+
+> [!IMPORTANT]
+> RNA-seq duplication needs to be interpreted carefully. Highly expressed transcripts naturally produce many reads with identical alignment coordinates. Consequently, duplicate marking can identify both PCR-derived duplicates and reads originating from genuinely abundant transcripts.  
+> Higher duplication does not automatically mean poorer library preparation.
+
+<br>
+
+5. **Estimated library size**  
+Picard also estimates the number of distinct molecules represented in each library.  
+   
+| Sample | Estimated library size |
+|---|---:|
+| Mock | 8,051,373 |
+| Infected | 4,821,964 |  
+
+The infected sample has a lower estimated library size.
+  
+This is consistent with its higher duplication percentage.
+  
+In practical terms, Picard estimates that the infected library has fewer distinct fragments represented in the sequencing data than the mock library.
+  
+  
+> [!NOTE]
+> This way of calculating library size is a statistical estimate based on duplicate observations, not a direct measurement of the number of original RNA molecules.  
+> In RNA-seq, transcript abundance strongly affects duplicate patterns, so I would avoid interpreting this estimate as a definitive measurement of library quality.
+
+<br>
+
+6. **Optical duplicates**  
+  
+Both samples report:  
+
+`READ_PAIR_OPTICAL_DUPLICATES = 0` 
+  
+This is expected given your SRA read names. The reads do not contain the original Illumina tile and cluster coordinates needed for Picard to identify optical duplicates.  
+  
+Therefore:
+- Zero optical duplicates does not mean there are no PCR duplicates.
+- Picard still successfully marked duplicates based on alignment positions and orientations.
+- The total duplicate counts remain valid outputs of the duplicate-marking procedure.
+
+<br>
+
+7. **Understanding the Picard histogram**  
+The metrics files also contain a histogram, for example:
+
+```text
+BIN    CoverageMult    all_sets    non_optical_sets
+1.0    1              3454966     3454966
+2.0    1.485868       449932      449932
+3.0    1.721936       104774      104774
+```
+
+This describes the distribution of duplicate sets according to their coverage multiplicity.
+
+In simplified terms:
+- **BIN**: the number of reads/fragments represented in a duplicate set.  
+- **CoverageMult**: the estimated coverage multiplier associated with that bin.  
+- **all_sets**: number of duplicate sets in that category.  
+- **non_optical_sets**: number of non-optical duplicate sets in that category.  
+Because Picard could not identify optical duplicates from your SRA read names, the all_sets and non_optical_sets values are identical.
+
+The histogram is useful for understanding library complexity and duplicate-set distribution, but you do not need to interpret every bin individually for routine RNA-seq QC.
+
+<br>
+
+8. **Direct comparison: what differs between mock and infected?**
+
+| QC parameter | Mock | Infected | Observation |
+|---|---:|---:|---|
+| Sequenced read pairs | 6,462,324 | 6,180,749 | Mock has slightly more |
+| Primary mapping rate | 94.37% | 93.92% | Very similar |
+| Properly paired | 87.70% | 85.78% | Slightly higher in mock |
+| Singleton percentage | 4.44% | 4.43% | Almost identical |
+| Secondary alignments | 4,073,816 | 7,769,049 | Higher in infected |
+| Duplicate records | 3,793,871 | 4,930,538 | Higher in infected |
+| Percent duplication | 31.11% | 42.47% | Higher in infected |
+| Estimated library size | 8,051,373 | 4,821,964 | Lower in infected |
+| Optical duplicate pairs | 0 | 0 | Expected for SRA read names |
+  
+  
+Observations:  
+
+- Mapping quality is broadly comparable.  
+- The infected sample has more secondary alignments. This suggests greater ambiguity in genomic placement for some reads. It is worth monitoring, particularly when interpreting downstream gene counts.   
+- The infected sample has substantially higher duplication. Its duplication percentage is 42.47%, compared with 31.11% in the mock sample. Its estimated library size is also lower. This could reflect differences in transcript abundance, library complexity, amplification or other technical factors. We cannot distinguish these explanations from these metrics alone.  
+  
+<br>
+
+<br>
 ### 2. Determination of strandedness
 
 During transcription, RNA polymerase reads the DNA **template** strand in the 3'→5' direction and synthesizes mRNA in the 5'→3' direction. The opposite DNA strand is the **coding** strand, which has the same sequence as the mRNA. Genes can be encoded on either strand, producing overlapping mRNAs when transcribed from opposite strands.
