@@ -1125,24 +1125,32 @@ Picard distinguishes between:
 
 Because your data are paired-end, each duplicate read pair contributes two duplicate alignment records to the BAM.
 
-The relationship is:
+The relationship is:  
+$$
 \[
 \text{Total duplicate records} =
 \text{Unpaired read duplicates}
 +
 2 \times \text{Read-pair duplicates}
 \]
-Let's verify it for both samples.
-Mock
+$$
+  
+Let's verify it for both samples.  
+**Mock**
+$$
 \[
 449,555 + (2 \times 1,672,158)
 =3,793,871
 \]
-Infected
+$$
+
+**Infected**
+$$
 \[
 449,508 + (2 \times 2,240,515)
 =4,930,538
 \]
+$$
 Comparison:
 
 | Duplicate measure | Mock | Infected |
