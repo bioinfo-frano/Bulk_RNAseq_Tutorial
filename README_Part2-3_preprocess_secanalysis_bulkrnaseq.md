@@ -502,7 +502,7 @@ Bulk_rnaseq
 
 ## Bash: Secondary analysis
 
-### 1. Alignment, mark duplicates and QC: HISAT2 + MarkDuplicates + MultiQC
+## 1. Alignment, mark duplicates and QC: HISAT2 + MarkDuplicates + MultiQC
 
 1. Create another `.sh` script to perform read alignment with **HISAT2**, mark potential PCR duplicates, and generate a post-alignment QC report.
 
@@ -945,9 +945,8 @@ Bulk_rnaseq
 >
 > There's no presence of "**chr**" prefix after "SN:". Chromosomes are then displayed as numbers and mitochondrial chromosome is represented as "MT".   
 > Conclusion: similar to the HISAT2 indexes, the `bam` files don't have "chr" prefixes.  
-> This imformation will be very useful at the moment of generating a proper gene-matrix with `featureCounts` because this tool requires a GTF file, which, with these particular `.bam` files, should have chromosomes without "**chr**" prefixes.
-
-<br>
+> This imformation will be very useful at the moment of generating a proper gene-matrix with `featureCounts` because this tool requires a GTF file, which, with these particular `.bam` files, should have chromosomes without "**chr**" prefixes.  
+  
 
 ### Interpreting alignment and duplicate reports
 
@@ -1768,8 +1767,57 @@ GTF without 'chr'
 1	HAVANA	gene	11869	14409	.	+	.	gene_id "ENSG00000223972.5"; gene_type "transcribed_unprocessed_pseudogene"; gene_name "DDX11L1"; level 2; hgnc_id "HGNC:37102"; havana_gene "OTTHUMG00000000961.2";
 
 ```
+
+<br>
+**Step 2**: Get to know the mapping quality (MAPQ) of the `.bam` samples
   
-**Step 2**: Create a bash script to run `featureCounts`
+In terminal, run these codes:
+
+```bash
+samtools view -F 0x904 ~/path/to/SRR6815993.dedup.bam |
+awk '{count[$5]++}
+END {
+    print "MAPQ\tAlignments"
+    for (q in count)
+        print q "\t" count[q]
+}' |
+sort -n
+
+samtools view -F 0x904 ~/path/to/SRR6816017.dedup.bam |
+awk '{count[$5]++}
+END {
+    print "MAPQ\tAlignments"
+    for (q in count)
+        print q "\t" count[q]
+}' |
+sort -n
+```
+
+Output:
+
+```bash
+0	51181
+MAPQ	Alignments
+1	701713
+60	11443727
+
+0	97948
+MAPQ	Alignments
+1	1167141
+60	10344503
+```
+
+The output shows that the **primary mapped alignments** have MAPQ values of 0, 1 and 60 in both samples.  
+
+To apply a minimum mapping-quality threshold of 10 during gene counting, the featureCounts option -Q 10 will be used. This excludes alignments with MAPQ < 10 and retains alignments with MAPQ ≥ 10.  
+
+Note: By default, featureCounts uses a minimum MAPQ threshold of 0, meaning that MAPQ 0 alignments are not excluded by this filter. Therefore, specifying -Q 10 establishes a more stringent mapping-quality threshold.  
+  
+> [!NOTE]  
+> `samtools view -F 0x904` excludes unmapped, secondary and supplementary alignments. This means primary alignments.  
+  
+  
+**Step 3**: Create a bash script to run `featureCounts`
   
 1. Create `RNA1_PRJNA437330_featureCounts_3_3.sh`    
 2. Copy/paste/save the script here below to the `.sh` file  
@@ -1801,7 +1849,7 @@ INTERVALS="$REF/intervals"
 GTF="$INTERVALS/gencode.v38.annotation.gtf.gz"
 
 COUNTS="$PROJECT_DIR/gene_counts"
-OUTPUT="$COUNTS/PRJNA437330_gene_counts.txt"
+OUTPUT="$COUNTS/PRJNA437330_gene_counts_nochr.txt"
 mkdir -p "$COUNTS"
 
 LOG="$COUNTS/featureCounts.log"
@@ -1831,6 +1879,7 @@ featureCounts \
     --countReadPairs \
     -B \
     -C \
+    -Q 10 \
     -s 0 \
     -t exon \
     -g gene_id \
@@ -1849,7 +1898,8 @@ echo "########################################"
 
 <br>
 
-The output of featureCounts will show a `.txt` file containing a table, showing metadata per gene in columns 1-6, and the so-called **raw counts** on the seventh column, which shows the counting information. **The count column is named after each BAM file** and the columns are: Geneid, Chr (chromosome), Start, End, Strand, Length, SRR6815993.dedup.bam (dataset) 
+The output of `featureCounts` is a `.txt` file containing a table, showing metadata per gene in columns 1-6, and the so-called **raw counts** on the seventh column, which shows the counting information. **The count column is the name of each BAM file**.   
+The columns are: Geneid, Chr (chromosome, without "chr" prefix), Start, End, Strand, Length, SRR6815993.dedup.bam, SRR6816017.dedup.bam.
 
 Important: `-s 0` is just a placeholder here. Replace it with the strandedness result.
 
@@ -1862,6 +1912,7 @@ A few explanations:
 | `--countReadPairs` | Counts read pairs as fragments rather than counting individual reads |
 | `-B` | Requires both ends of a pair to be successfully mapped |
 | `-C` | Excludes chimeric fragments |
+| `-Q 10` | Excludes alignments with a mapping quality (MAPQ) below 10; retains alignments with MAPQ ≥ 10. |
 | `-s` | Specifies strandedness |
 | `-t exon` | Counts reads overlapping exons |
 | `-g gene_id` | Aggregates exon counts by gene ID |
@@ -1870,30 +1921,123 @@ A few explanations:
 
 The output will contain the gene counts for both samples in one matrix, along with a separate summary file.
 
-One important detail: featureCounts uses the GTF directly; you do not need the BED12 annotation for this step.
+One important detail: featureCounts uses the GTF directly (and without "**chr**" prefix); you do not need the BED12 annotation for this step.
+  
+  
+Outputs from `featureCounts`:
 
-Also, make sure the GTF chromosome names match your BAM chromosome names before running this command.
+1. Gene matrix `PRJNA437330_gene_counts_nochr.txt` (excerpt)  
 
+| Geneid | Chr | Start | End | Strand | Length (bp) | `SRR6815993.dedup.bam` (Mock) | `SRR6816017.dedup.bam` (Infected) |
+|---|---:|---:|---:|:---:|---:|---:|---:|
+| ENSG00000225630.1 | 1 | 629640 | 630683 | + | 1044 | 254 | 1027 |
+| ENSG00000237973.1 | 1 | 631074 | 632616 | + | 1543 | 97 | 229 |
+  
+The last two columns, represented as the two samples, are the ***raw gene-level fragment counts*** from these two BAM files.  
 
+2. Summary `PRJNA437330_gene_counts_nochr.txt.summary`   
+  
+The featureCounts summary tells you what happened to each sequenced read pair (fragment) during gene assignment. Each fragment is placed into one category: either it was successfully assigned to a gene (`Assigned`) or it was not assigned for a particular reason (`Unassigned_*`).
 
+Status	/path/to/SRR6815993.dedup.bam	/path/to/SRR6816017.dedup.bam
+Assigned	4745214	4408782
+Unassigned_Unmapped	77328	102372
+Unassigned_Read_Type	0	0
+Unassigned_Singleton	825979	1162663
+Unassigned_MappingQuality	0	0
+Unassigned_Chimera	86767	132399
+Unassigned_FragmentLength	0	0
+Unassigned_Duplicate	0	0
+Unassigned_MultiMapping	2222162	4101739
+Unassigned_Secondary	0	0
+Unassigned_NonSplit	0	0
+Unassigned_NoFeatures	314661	222024
+Unassigned_Overlapping_Length	0	0
+Unassigned_Ambiguity	392526	304908
+  
+  
+2.1. **Meaning of each status**
+  
+| Status | Meaning | Why fragments receive this status |
+|---|---|---|
+| **Assigned** | Successfully assigned to a gene. | The fragment overlaps an exon belonging to an annotated gene and meets the counting criteria. |
+| **Unassigned_Unmapped** | Fragment was unmapped. | Neither mate provided a usable mapped alignment for counting. |
+| **Unassigned_Read_Type** | Read type did not match the requested counting mode. | For example, the input alignment format or paired-end status did not match the featureCounts settings. Your value is zero, so this was not an issue. |
+| **Unassigned_Singleton** | Only one mate was mapped. | You used `-B`, which requires both mates to be successfully mapped before a fragment can be counted. |
+| **Unassigned_MappingQuality** | Mapping quality was below the required threshold. | featureCounts can exclude alignments with low MAPQ. Your value is zero, so no fragments were excluded for this reason. |
+| **Unassigned_Chimera** | Fragment had a chimeric alignment. | You used `-C`, which excludes fragments whose mates map in a way that suggests a chimeric alignment, such as mapping to different chromosomes or incompatible strands. |
+| **Unassigned_FragmentLength** | Fragment length did not meet the specified limits. | This can occur when minimum or maximum fragment-length filters are set. Your value is zero, meaning no fragments were excluded for this reason. |
+| **Unassigned_Duplicate** | Fragment was marked as a duplicate. | Duplicate-marked fragments can be excluded when duplicate filtering is enabled. Your value is zero; you did not ask featureCounts to exclude duplicates. |
+| **Unassigned_MultiMapping** | Fragment mapped to multiple genomic locations. | featureCounts does not count multi-mapping reads by default. You did not enable the `-M` option. |
+| **Unassigned_Secondary** | Fragment had secondary alignments. | Secondary alignments are alternative reported alignments, rather than the primary alignment. Your value is zero, so this category did not exclude additional fragments. |
+| **Unassigned_NonSplit** | Fragment did not meet split-alignment requirements. | Relevant when split-read counting options are used. Your value is zero. |
+| **Unassigned_NoFeatures** | Fragment did not overlap an annotated feature. | The fragment mapped, but did not overlap an exon in your GENCODE annotation under the counting rules. |
+| **Unassigned_Overlapping_Length** | Fragment did not meet the minimum overlap-length requirement. | Your minimum overlap requirement was the default of 1 base, and no fragments were assigned to this category. |
+| **Unassigned_Ambiguity** | Fragment overlapped features belonging to more than one gene. | featureCounts could not assign it unambiguously to a single gene, so it was excluded. |
+
+2.2. **Comparison between your samples**  
+  
+| Status | Mock | Infected | Interpretation |
+|---|---:|---:|---|
+| **Assigned** | 4,745,214 | 4,408,782 | Successfully assigned fragments |
+| Unassigned_Unmapped | 77,328 | 102,372 | Unmapped fragments |
+| Unassigned_Singleton | 825,979 | 1,162,663 | Only one mate mapped |
+| Unassigned_Chimera | 86,767 | 132,399 | Chimeric fragments excluded |
+| Unassigned_MultiMapping | 2,222,162 | 4,101,739 | Fragments mapping to multiple locations |
+| Unassigned_NoFeatures | 314,661 | 222,024 | Mapped fragments not overlapping annotated exons |
+| Unassigned_Ambiguity | 392,526 | 304,908 | Fragments overlapping multiple genes ambiguously |
+  
+  
+2.3. **Why are duplicate fragments not excluded?**  
+  
+It was used in `picard MarkDuplicates` the option `REMOVE_DUPLICATES=false`
+
+This means duplicate records were retained in your BAM files.
+
+Your featureCounts command did not include a duplicate-exclusion option, so duplicate-marked fragments were still eligible for counting. That is why Unassigned_Duplicate is zero.
+
+This is a reasonable approach for RNA-seq: identical read positions can arise from genuinely abundant transcripts, not only PCR amplification.
+  
+  
+2.4. **Important distinction: assigned does not mean uniquely mapped** 
+
+Your `Assigned` category means that featureCounts successfully assigned a fragment to an annotated gene under your chosen settings.
+
+It does not mean that every fragment in this category represents a uniquely mapped read in every possible sense. It means the fragment passed the alignment and assignment criteria, including the default exclusion of multi-mapping reads.
+  
 <br>
-<br>
-<br>
 
-```bash
-**MAKE A GTF FILE WITHOUT "chr" PREFIX, AND THE RUN THE FEATURE COUNT AND QC ALL OVER AGAIN**
-# 1. Confirm the GTF now uses "MT" for mitochondria (not "M" or "chrM")
-zcat gencode.v38.annotation.nochr.gtf.gz | grep -v '^#' | awk '$1=="MT"' | head -1
+2.5. **What if the GTF file with "chr" prefixes would have been used?**
 
-# 2. Confirm the output Chr column shows "1" not "chr1"
-head -3 results/raw_counts/raw_counts.txt | cut -f1,2
+For this, it should be compared the `featureCounts` with a GTF with and without "chr"
 
-# Create a GTF without "chr" prefix, matching the BAM
-zcat gencode.v38.annotation.gtf.gz | sed 's/^chr//' | gzip > gencode.v38.annotation.nochr.gtf.gz
-INTERVAL_GTF="$DATA_DIR/reference/intervals/gencode.v38.annotation.nochr.gtf.gz"
-```
+| Metric | Mock: GTF with `chr` | Mock: GTF without `chr` | Infected: GTF with `chr` | Infected: GTF without `chr` |
+|---|---:|---:|---:|---:|
+| Total alignments | 8,664,637 | 8,664,637 | 10,434,887 | 10,434,887 |
+| Assigned | 4,313,585 | **4,745,214** | 2,897,500 | **4,408,782** |
+| Assignment rate | 49.8% | **54.8%** | 27.8% | **42.3%** |
+| Unassigned_NoFeatures | 752,964 | **314,661** | 1,767,610 | **222,024** |
+| Unassigned_Ambiguity | 385,852 | 392,526 | 270,604 | 304,908 |
 
-<br>
+The most important observation is the change in Unassigned_NoFeatures:
+- Mock: decreased from 752,964 to 314,661.
+- Infected: decreased from 1,767,610 to 222,024.
+Unassigned_NoFeatures represents fragments that did not overlap an eligible annotated feature. When the chromosome names in the annotation do not match those in the BAM, reads can fail to overlap the corresponding genes even when their genomic coordinates are otherwise correct.
+
+Your BAM reference names use names such as `1`, `2`, and `MT`, whereas the original GTF used `chr1`, `chr2`, and `chrM`. The modified GTF now uses the matching naming convention.
+
+There is also a small increase in `Unassigned_Ambiguity`. This is not surprising: once more reads can overlap annotated genes, some may overlap multiple genes and therefore become ambiguous. That is a much smaller issue than the large reduction in `NoFeatures`.
+
+A few things are reassuring:
+- Features: 1,499,012 in both runs.
+- Meta-features: 60,649 in both runs.
+- Annotated chromosomes/contigs: 25 in both runs.
+- Total alignments: identical between runs for each sample.
+- Unassigned_Unmapped, Unassigned_Singleton, Unassigned_Chimera and Unassigned_MultiMapping: unchanged.
+This is consistent with the same annotation structure and the same BAM files being used, with the chromosome naming corrected.  
+
+**Conclusion**: The `PRJNA437330_gene_counts_nochr.txt` is the correct gene-count output. The corrected GTF substantially improved fragment assignment, especially for the infected sample. The results support using the no-chr GTF and its corresponding count matrix for the next stages of the pipeline.
+
 <br>
 
 If you have reached the end of **PART I**, I congratulate you!!  
