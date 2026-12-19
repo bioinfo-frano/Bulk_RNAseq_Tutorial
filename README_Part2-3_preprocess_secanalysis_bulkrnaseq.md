@@ -86,7 +86,7 @@ The following table summarizes the steps, tools, inputs, and outputs, and descri
 
 ## Bash: Preprocessing  
 
-### 1. QC report of raw datasets: FastQC & MultiQC  
+## 1. QC report of raw datasets: FastQC & MultiQC  
 
 This is the first step of the pipeline. In simple, follow these steps described here below.
 
@@ -262,7 +262,7 @@ Since the quality of reads and bp is excellent, the most important issue are the
 >
 
 
-### 2. Trimming/filtering & QC: Cutadapt & FastQC & MultiQC
+## 2. Trimming/filtering & QC: Cutadapt & FastQC & MultiQC
 
 For the second part of the **preprocessing** bash script.
 <br>
@@ -909,8 +909,8 @@ Bulk_rnaseq
 <br>
 
 > [!IMPORTANT]  
-> As mentioned in [Part I – Create a BED12 file](README_Part2-3_secondary_bulkrnaseq.md), it's important to know whether the chromosomes are shown with the prefix "**chr**" or not.  
-> To know about the presence of "**chr**" from the alignment files `SRR6815993.dedup.bam` and `SRR6816017.dedup.bam`, activate environment `RNA1`, and run this **samtools view** command:  
+> As mentioned in [Part I – Create a BED12 file](README_Part2-3_secondary_bulkrnaseq.md), it's important to know whether the chromosomes are displayed with the prefix "**chr**" or not in the `.bam` files.  
+> To know about the presence of "**chr**" from the alignment files `SRR6815993.dedup.bam` and `SRR6816017.dedup.bam`, activate environment `RNA1`, and run this `**samtools view**` command:  
 >
 > ```bash   
 > samtools view -H /path/to/Bulk_rnaseq/data/PRJNA437330/SRR6815993/aligned/SRR6815993.dedup.bam | grep '^@SQ' | head -n25
@@ -945,11 +945,9 @@ Bulk_rnaseq
 >
 > There's no presence of "**chr**" prefix after "SN:". Chromosomes are then displayed as numbers and mitochondrial chromosome is represented as "MT".   
 > Conclusion: similar to the HISAT2 indexes, the `bam` files don't have "chr" prefixes.  
-> This imformation will be very useful at the moment of generating the gene-matrix with `featureCounts` because this tool requires a GTF file, which should have chromosomes without "**chr**" prefixes, thus, avoiding any imcompatibility with `.bam` files.
-  
+> This imformation will be very useful at the moment of generating a proper gene-matrix with `featureCounts` because this tool requires a GTF file, which, with these particular `.bam` files, should have chromosomes without "**chr**" prefixes.
+
 <br>
-
-
 
 ### Interpreting alignment and duplicate reports
 
@@ -1364,7 +1362,7 @@ Observations:
   
 <br>
 
-### 2. Determination of strandedness
+## 2. Determination of strandedness
 
 During transcription, RNA polymerase reads the DNA **template** strand in the 3'→5' direction and synthesizes mRNA in the 5'→3' direction. The opposite DNA strand is the **coding** strand, which has the same sequence as the mRNA. Genes can be encoded on either strand, producing overlapping mRNAs when transcribed from opposite strands.
 During the library preparation, using a **stranded** (strand-specific) library retains the information about the original strand of DNA from which the mRNA was transcribed. This improves **transcript annotation** and **quantification**, particularly when distinguishing overlapping genes, antisense transcripts, and non-coding RNAs transcribed from opposite strands. In contrast, conventional **non-stranded** RNA-seq libraries lose information about the strand of origin during double-stranded cDNA preparation.
@@ -1656,7 +1654,7 @@ Fraction of reads explained by "1+-,1-+,2++,2--": 0.10   ← Low (Group 2)
 
 <br>
 
-### 3. featureCounts: Gene-level paired-end read quantification
+## 3. featureCounts: Gene-level paired-end read quantification
 
 Up to this point, the reads have been trimmed and quality checked, aligned, and the strandedness determined. The next step is the counting of "genes". In this case, a '**gene**' refers to a genomic locus, and the '**count**' represents the number of read pairs (fragments) that align to its exons. Each counted fragment (R1 + R2) originates from an mRNA (or non‑coding RNA) molecule present in the sample, so its abundance serves as a proxy for gene expression.  
 The tool that calculates this, which considers the strandedness and the metadata of genes, is **featureCounts**.  
