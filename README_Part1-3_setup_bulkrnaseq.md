@@ -585,7 +585,7 @@ chrX	253742	255091	ENST00000431238.7	0	+	255091	255091	0	2	104,155,	0,1194,
 <br>
 
 > [!IMPORTANT]  
-> It's advisable to have two versions of the **BED12** file: one with and the other without the prefix "**chr**". This is because the chromosome naming must match between the HISAT2 alignment file (`.bam`) and the annotation file (**BED12**). Also, the "chrM", "chrX" and "chrY" should change to "MT", "X" and "Y", respectively.  
+> It's advisable to have two versions of the **BED12** file: one with and the other without the prefix "**chr**". This is because the chromosome naming must match between the HISAT2 alignment `.bam` and the annotation `.bed` files, when determining the strandedness of `.bam` files . Also, the "chrM", "chrX" and "chrY" should change to "MT", "X" and "Y", respectively.  
 
 <br> 
 
