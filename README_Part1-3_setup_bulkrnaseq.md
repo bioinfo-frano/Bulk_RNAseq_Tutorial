@@ -405,7 +405,7 @@ The indexes **genome_rep(above 2.2.0)** and **genome_snp_rep(above 2.2.0)** corr
 <br>
 
 > [!IMPORTANT]  
-> As above mentioned in the beginning of this chapter, the HISAT2 indexes are used for the alignment of preprocessed fastq files. Since it is unknown whether the indexes are showing the chromosomes with or without the prefix "chr", I would strongly advise to retrieve this information. In Terminal, activate `RNA1` environment and run this command:
+> As above mentioned in the beginning of this chapter, the HISAT2 indexes are used for the alignment of preprocessed fastq files. Since it is unknown whether the indexes are showing the chromosomes with or without the prefix "**chr**", I would strongly advise to retrieve this information. In Terminal, activate `RNA1` environment and run this command:
 >
 > ```bash   
 > hisat2-inspect -n /path/to/Bulk_rnaseq/reference/hisat2_index/grch38_tran/genome_tran | head -n25     
@@ -438,7 +438,7 @@ The indexes **genome_rep(above 2.2.0)** and **genome_snp_rep(above 2.2.0)** corr
 > X dna:chromosome chromosome:GRCh38:X:1:156040895:1 REF  
 > Y dna:chromosome chromosome:GRCh38:Y:2781480:56887902:1 REF  
 >
-> There's no presence of "chr" prefix on column 1. Chromosomes are displayed as numbers and mitochondrial chromosome is represented as "MT".  
+> There's no presence of "**chr**" prefix on column 1. Chromosomes are displayed as numbers and mitochondrial chromosome is represented as "MT".  
 > Conclusion: the HISAT2 indexes don't have "chr" prefixes.
   
 ---
