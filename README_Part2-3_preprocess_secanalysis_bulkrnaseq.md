@@ -23,7 +23,7 @@ In this second part of bulk RNA-seq analysis, the two datasets downloaded in [Pa
 
 In more details, the **preprocessing** consists of quality control (QC) of raw reads and, depending on the results, the reads are trimmed and filtered by length and quality, according to their Phred score, to retain only high quality reads with minimal adapter contamination. After these QC steps, the **secondary analysis** starts with the mapping or alignment of the quality-improved datasets to the reference genome, followed by flagging of PCR duplicates and quantification of aligned pair-end reads.
 
-The way to assign all these processes in a predetermined order, ensuring that each step in these processes is consistent across data and platforms is by drafting a ***bioinformatic pipeline***. Such pipelines utilize a programming or workflow language and bioinformatic tools, allowing these processes to be portable, (if possible) parallelizable, consistent, and interoperable. These pipelines can be implemented using a variety of workflow systems, for example:
+The way to arrange all these processes in a predetermined order, ensuring that each step in these processes is consistent across data and platforms is by drafting a ***bioinformatic pipeline***. Such pipelines utilize a programming or workflow language and bioinformatic tools, allowing these processes to be portable, (if possible) parallelizable, consistent, and interoperable. These pipelines can be implemented using a variety of workflow systems, for example:
 
 - **Bash**: simple, transparent, ideal for small workflows. More details:  
     - [How to write a bash script](https://www.youtube.com/watch?v=F-gskSl4pwQ)
@@ -38,15 +38,15 @@ The way to assign all these processes in a predetermined order, ensuring that ea
     - [Welcome to Cromwel - GitHub](https://github.com/broadinstitute/cromwell)  
     - [Intro to learning miniwdl for WDL](https://www.youtube.com/watch?v=w0IUd-x_9NU)
 
-- **Galaxy**: *GUI‑based workflow system for non‑programmers who would like to learn bioinformatics. More details:  
+- **Galaxy**: GUI‑based workflow system for non‑programmers who would like to learn bioinformatics. More details:  
     - [What is Galaxy?](https://www.youtube.com/watch?v=k6fTVIR4GME)  
     - **GUI**: Graphical User Interface  
 
 In this tutorial, we will implement a pipeline using **Bash** and **Nextflow**. 
 
-**Bash** is ideal for learning the underlying commands, bioinformatics tools, and the logic of each step because it is direct and transparent: you write exactly what each tool should do, according to the bioinformatic tool documentation, and the paths and arguments are visible in the script itself. Its weakness is not correctness but maintenance and scale; also, each drafted script might highly differ among users and the way of restarting failed steps. A good maintenance of a bash script implies to keep the script correct, readable, and adaptable as the project changes, in order that in the future you or someone else can pick up the script and be able to run it. This might induce some friction in collaborations. Because Bash just executes from top to bottom, no standard way to resume a partially completed run, and no imposed structure, every script ends up organised differently — which makes scripts harder to adapt, debug, and hand over as the project grows.
+**Bash** is ideal for learning the underlying commands, bioinformatics tools, and the logic of each step because it is direct and transparent: you write exactly what each tool should do, following its documentation, and the paths and arguments are visible in the script itself. Its weakness is not correctness but maintenance and scale. In practice, each script tends to highly differ among users and the way of restarting failed steps. Good maintenance means keeping the script correct, readable, and adaptable as the project changes, so that you, or someone else, can pick it up later and run it. This might create some friction in collaborations. Because Bash simply executes from top to bottom, has no standard way to resume a partially completed run, and imposes no structure, every script ends up organized differently, which makes scripts harder to adapt, debug, and hand over as the project grows.
 
-**Nextflow** adds reproducibility, scalability, and the ability to resume failed jobs, which are valuable skills for real-world research. It introduces a structured, dataflow-oriented way of writing. This structured way of drafting a Nextflow pipeline is valuable; however, it has a learning cost. You must learn how to define **processes**, connect them through **channels**, and think in terms of data flowing through the workflow rather than commands executing one after another. This is why Nextflow feels less immediately intuitive than Bash. In exchange, however, the workflow gains properties that are difficult to achieve reliably in a plain bash script: automatic dependency resolution (the engine determines execution order and parallelism), resume-on-failure (a crashed run restarts from the failed step, not from the beginning), portability across environments (the same pipeline can run on a laptop, an HPC cluster, or the cloud with configuration changes rather than rewrites), and provenance (a record of what ran, with which inputs and parameters). Nextflow also integrates with containers, so software environments travel with the pipeline rather than depending on what happens to be installed on a particular machine.
+**Nextflow** adds reproducibility, scalability, and the ability to resume failed jobs, which are valuable skills for real-world research. It introduces a structured, dataflow-oriented way of writing. This structured way of drafting a Nextflow pipeline is valuable; however, it comes with a learning cost. You must learn how to define **processes**, connect them through **channels**, and think in terms of data flowing through the workflow rather than commands executing one after another. This is why Nextflow feels less immediately intuitive than Bash. In exchange, however, the workflow gains properties that are difficult to achieve reliably in a plain bash script: automatic dependency resolution (the engine determines execution order and parallelism), resume-on-failure (a crashed run restarts from the failed step, not from the beginning), portability across environments (the same pipeline can run on a laptop, an HPC cluster, or the cloud with configuration changes rather than rewrites), and provenance (a record of what ran, with which inputs and parameters). Nextflow also integrates with containers, so software environments travel with the pipeline rather than depending on what happens to be installed on a particular machine.
 
 Both pipelines will cover **preprocessing** and **secondary analysis** of the datasets.  
 
@@ -55,7 +55,7 @@ Both pipelines will cover **preprocessing** and **secondary analysis** of the da
 > [!IMPORTANT]  
 > **By the end of Part II, you will have:**
 > - Cleaned, trimmed FASTQ files ready for alignment
-> - Aligned reads in BAM format, sorted and indexed
+> - Aligned reads in BAM format, sorted, duplicate-marked, and indexed
 > - Duplicate-marked BAM files for accurate quantification
 > - A raw count matrix (`raw_counts.txt`) ready for differential expression analysis
 > - Experience running the same pipeline with **Bash** and **Nextflow**
@@ -84,21 +84,21 @@ The following table summarizes the steps, tools, inputs, and outputs, and descri
 
 ---
 
-## Bash: Preprocessing  
+# Bash: Preprocessing  
 
 ## 1. QC report of raw datasets: FastQC & MultiQC  
 
-This is the first step of the pipeline. In simple, follow these steps described here below.
+This is the first step of the pipeline. In short, follow these steps described here below.
 
 **Steps**:   
 
-1. Navigate to `~/path/to/Bulk_rnaseq/scripts`  
+1. Navigate to `/path/to/Bulk_rnaseq/scripts`  
 2. Create `RNA1_PRJNA437330_preprocessing_1_3.sh`  
 3. Grant execute permissions  
 
 ```bash
 # Run these commands one by one
-cd ~/path/to/Bulk_rnaseq/scripts
+cd /path/to/Bulk_rnaseq/scripts
 touch RNA1_PRJNA437330_preprocessing_1_3.sh
 chmod u+x RNA1_PRJNA437330_preprocessing_1_3.sh
 ```
@@ -120,13 +120,13 @@ set -euo pipefail
 #~ # PATHS
 #~ # ###################
 
-TRANSCRIPTOMICS="$1"		## set the path, e.g. ~/path/to/Bulk_rnaseq/
+TRANSCRIPTOMICS="$1"		## set the path, e.g. /path/to/Bulk_rnaseq/
 DATA_DIR="$TRANSCRIPTOMICS/data"
 PROJECT_NAME="PRJNA437330"   # Literally, the project's name: PRJNA437330
-PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/path/to/Bulk_rnaseq/data/PRJNA437330
+PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. /path/to/Bulk_rnaseq/data/PRJNA437330
 
 THREADS=8
-QC="$PROJECT_DIR/qc"                    # ~/path/to/Bulk_rnaseq/data/PRJNA437330/qc
+QC="$PROJECT_DIR/qc"                    # /path/to/Bulk_rnaseq/data/PRJNA437330/qc
 QC_RAW="$QC/raw"
 QC_TRIM="$QC/trimmed"
 
@@ -174,18 +174,18 @@ multiqc \
 
 5. Run the script:  
    
-From `~/path/to/Bulk_rnaseq/scripts` 
+From `/path/to/Bulk_rnaseq/scripts` 
    
 ```bash
-RNA1_PRJNA437330_preprocessing_1_3.sh ~/path/to/Bulk_rnaseq/
-``` 
+./RNA1_PRJNA437330_preprocessing_1_3.sh /path/to/Bulk_rnaseq/
+```
 
 <br>
 
 > [!NOTE]  
-> In the script, the line `DATA_DIR="$1"` indicates where is located the path to the project folder directory, in this case is `~/path/to/Bulk_rnaseq`. The `$1` is a **command‑line argument** that you must provide when running the script.  
+> In the script, the line `TRANSCRIPTOMICS="$1"` indicates where is located the path to the project folder directory, in this case is `/path/to/Bulk_rnaseq`. The `$1` is a **command‑line argument** that you must provide when running the script.  
 >
-> **This is important**: You cannot simply run `./RNA1_PRJNA437330_preprocessing_1_3.sh` on the Terminal because the script expects you to **pass the path** as an argument.
+> **This is important**: You cannot simply run `RNA1_PRJNA437330_preprocessing_1_3.sh` on the Terminal because the script expects you to **pass the path** as an argument.
 > 
 > **Correct usage**:
 > ```bash
@@ -197,18 +197,20 @@ RNA1_PRJNA437330_preprocessing_1_3.sh ~/path/to/Bulk_rnaseq/
 > ./RNA1_01_bulkrnaseq_preprocessing.sh
 > ```
 >
-> Replace `~/path/to/Bulk_rnaseq` with the actual path to your project folder.
+> Replace `/path/to/Bulk_rnaseq` with the actual path to your project folder.
 
 <br>
 
-6. **Folder structure**: Output files from **raw datasets QC**. See `~Bulk_rnaseq/results/qc_raw`
+6. **Folder structure**: Output files from **raw datasets QC**.  
+
+See `/path/to/Bulk_rnaseq/data/PRJNA437330/qc/raw`  
 
 <br>
 
 ```bash
 Bulk_rnaseq/
 ├── data
-│   └──PRJNA437330
+│   └── PRJNA437330
 │       ├── SRR6815993
 │       │   └── raw_fastq
 │       │       ├── SRR6815993_1.fastq.gz
@@ -257,8 +259,8 @@ Since the quality of reads and bp is excellent, the most important issue are the
 <br>
 
 > [!IMPORTANT]  
-> For these samples, adapter content is low overall, that means, no more than 2.6%, and only in  `SRR6816017_1`. Therefore, at this level, the trimming of adapter sequences can be just skipped. FastQC raises a warning (yellow flag) only above 5% adapter content at any position, and fails (red flag) above 10%.  
-> For the sake of learning, the Nextera_Transposase Illumina will still be passed to `Cutadapt` via `-a` / `-A`, so that adapters are detected and removed as part of a complete preprocessing workflow.
+> For these samples, adapter content is low overall, meaning no more than 2.6%, and only in `SRR6816017_1`. Therefore, at this level, the trimming of adapter sequences can be just skipped. FastQC raises a warning (yellow flag) only above 5% adapter content at any position, and fails (red flag) above 10%.  
+> For the sake of learning, the Nextera transposase mosaic end (ME) from Illumina will still be passed to `Cutadapt` via `-a` / `-A`, so that adapters are detected and removed as part of a complete preprocessing workflow.
 >
 
 
@@ -279,21 +281,18 @@ For the second part of the **preprocessing** bash script.
 #~ # PATHS
 #~ # ###################
 
-TRANSCRIPTOMICS="$1"		## set the path, e.g. ~/path/to/Bulk_rnaseq/
+TRANSCRIPTOMICS="$1"		## set the path, e.g. /path/to/Bulk_rnaseq/
 DATA_DIR="$TRANSCRIPTOMICS/data"
 PROJECT_NAME="PRJNA437330"   # Literally, the project's name: PRJNA437330
-PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/path/to/Bulk_rnaseq/data/PRJNA437330
+PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. /path/to/Bulk_rnaseq/data/PRJNA437330
 
 THREADS=8
-QC="$PROJECT_DIR/qc"                    # ~/path/to/Bulk_rnaseq/data/PRJNA437330/qc
-QC_RAW="$QC/raw"
+QC="$PROJECT_DIR/qc"                    # /path/to/Bulk_rnaseq/data/PRJNA437330/qc
 QC_TRIM="$QC/trimmed"
-
-mkdir -p "$QC_RAW" 
 
 
 #~ # ######################################
-#~ # Trimming & filterinf of RAW FASTQ files 
+#~ # Trimming & filtering of RAW FASTQ files 
 #~ # ######################################
 
 SAMPLES=(SRR6815993 SRR6816017)
@@ -389,21 +388,21 @@ echo
 > `SAMPLE` corresponds to the name of a sample (dataset) of the list `SAMPLES=(SRR6815993 SRR6816017)`, whose elements are:  
 > - `SRR6815993`  
 > - `SRR6816017`  
-> Therefore, during the iteration of the loop, the generated full paths within `$PROJECT_DIR/*` will be:  
-> - `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6815993`  -> first iteration / loop  
-> - `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6816017`  -> second iteration / loop  
+> Therefore, during the iteration of the loop, the generated full paths within `$PROJECT_DIR/$SAMPLE` will be:  
+> - `/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6815993`  -> first iteration / loop  
+> - `/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6816017`  -> second iteration / loop  
 > - No more elements -> stop any other iteration / loop  
 > **Cutadapt options used**:  
-> `-a / -A`: Remove Illumina Nextera adapter sequences from Read 1 and Read 2.  
-> `--poly-a`: Trim poly-A tails from Read 1 and poly-T heads from Read 2 after adapter trimming.  
-> `-u / -U`: Remove the first 5 bases from Read 1 and Read 2 before quality trimming.  
+> `-u 1 / -U 1`: Remove the first base from the beginning of Read 1 and Read 2, respectively, before quality trimming.  
 > `-q 24,24`: Trim low-quality bases from both the 5′ and 3′ ends of Read 1 and Read 2 using a Phred quality cutoff of 24. Quality trimming is performed before adapter trimming.  
 > `-m`: Discard reads shorter than the specified minimum length after trimming.  
-> `-O 12`: It sets the minimum overlap parameters for all adapters listed via the -a/-b/-g. This means that when the adapter sequence overlaps only in the first 12bp, the sequence of won't be trimmed. This is a way to avoid that real sequences in read be trimmed, which have similiraties with adapter sequences.
+> `--poly-a`: Trim poly-A tails from Read 1 and poly-T heads from Read 2 after adapter trimming.  
+> `-a / -A`: Remove Illumina Nextera adapter sequences from Read 1 and Read 2.  
+> `-O 12`: It sets the minimum overlap between read and all adapters listed in `-a`, `-b` and `-g`. This means that a match is only trimmed if at least 12 bp of the adapter overlap the read. This reduces false-positive trimming of real sequence that happens to resemble an adapter.
 > `"$LOGS/cutadapt_${SAMPLE}.log" 2>&1`: Redirect both the standard output (stdout) and standard error (stderr) to a single log file for each sample. During a successful run, the log mainly contains Cutadapt's processing summary; if any errors occur, they are written to the same file.  
 >
 > **Order of Cutadapt operations**: 
-> 1. Remove the first 5 bases (`-u / -U`).
+> 1. Remove first 5 bases (`-u 5 / -U 5`) from R1 and R2 or last 5 bases (`-u -5 / -U -5`).
 > 2. Perform quality trimming (`-q`).
 > 3. Remove 3' adapter sequences at forward read (R1) or reverse (R2) (`-a / -A`).
 > 4. Remove 5' adapter sequences at forward read (R1) or reverse (R2) (`-g / -G`).
@@ -416,12 +415,12 @@ echo
 2. **Folder structure**: Output files from trimmed datasets and post QC.  
 
 See:
-- `~/path/to/Bulk_rnaseq/data/PRJNA437330/qc/trimmed`  
-- `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6815993/trimmed`  
-- `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6816017/trimmed` 
-- `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6815993/logs`  
-- `~/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6816017/logs` 
-- `~/path/to/Bulk_rnaseq/scripts`
+- `/path/to/Bulk_rnaseq/data/PRJNA437330/qc/trimmed`  
+- `/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6815993/trimmed`  
+- `/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6816017/trimmed` 
+- `/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6815993/logs`  
+- `/path/to/Bulk_rnaseq/data/PRJNA437330/SRR6816017/logs` 
+- `/path/to/Bulk_rnaseq/scripts`
 
 ```
 Bulk_rnaseq
@@ -527,16 +526,16 @@ set -euo pipefail
 #~ # PATHS
 #~ # ###################
 
-TRANSCRIPTOMICS="$1"		## set the path, e.g. ~/path/to/Bulk_rnaseq/
+TRANSCRIPTOMICS="$1"		## set the path, e.g. /path/to/Bulk_rnaseq/
 DATA_DIR="$TRANSCRIPTOMICS/data"
 PROJECT_NAME="PRJNA437330"   # Literally, the project's name: PRJNA437330
-PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/path/to/Bulk_rnaseq/data/PRJNA437330
+PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. /path/to/Bulk_rnaseq/data/PRJNA437330
 
 THREADS=10
 SORT_THREADS=3
 SORT_MEMORY="500M"
 
-QC="$PROJECT_DIR/qc"                    # ~/path/to/Bulk_rnaseq/data/PRJNA437330/qc
+QC="$PROJECT_DIR/qc"                    # /path/to/Bulk_rnaseq/data/PRJNA437330/qc
 QC_RAW="$QC/raw"
 QC_TRIM="$QC/trimmed"
 
@@ -719,7 +718,7 @@ done
 > [!NOTE]  
 > **How the alignment and mark duplicates loops work**:
 >
-> At this stage of the pipeline, the input files are the trimmed paired-end FASTQ files located in `~/path/to/Bulk_rnaseq/results/trimmed`   
+> At this stage of the pipeline, the input files are the trimmed paired-end FASTQ files located in `/path/to/Bulk_rnaseq/results/trimmed`   
 >
 > The `for` loop processes both samples (`SRR6815993` and `SRR6816017`) automatically. The script defines a list called `SAMPLES`, which stores the sequencing accession IDs. This is in essence the same as for the previous script, in the trimming chunk. However, before the script loops over the alignment (HISAT2), it should be defined the read groups (RG) for each `SAMPLE`. During each iteration, the loop aligns one sample, adds the corresponding **RG** information, sorts the alignments with `samtools sort`, and saves a separate HISAT2 log file for that sample.
 >
@@ -743,10 +742,10 @@ done
 3. **Folder structure**: Output files alignment and post QC.  
 
 See:
-- `~/path/to/Bulk_rnaseq/data/PRJNA437330/$SAMPLE/aligned`  
-- `~/path/to/Bulk_rnaseq/data/PRJNA437330/$SAMPLE/logs`  
-- `~/path/to/Bulk_rnaseq/data/PRJNA437330/qc/qc_post_align`
-- `~/path/to/Bulk_rnaseq/scripts`
+- `/path/to/Bulk_rnaseq/data/PRJNA437330/$SAMPLE/aligned`  
+- `/path/to/Bulk_rnaseq/data/PRJNA437330/$SAMPLE/logs`  
+- `/path/to/Bulk_rnaseq/data/PRJNA437330/qc/qc_post_align`
+- `/path/to/Bulk_rnaseq/scripts`
 
 ```
 Bulk_rnaseq
@@ -975,7 +974,7 @@ Example of `samtools flagstat`report: `SRR6815993.flagstat.txt`
 573371 + 0 singletons (4.44% : N/A)
 42370 + 0 with mate mapped to a different chr
 24144 + 0 with mate mapped to a different chr (mapQ>=5)
-``` 
+```
 
 | Output | Meaning | Interpretation |
 |---|---|---|
@@ -1445,7 +1444,7 @@ Chromosomes don't show prefix `chr` for both datasets.
 
 Since it was created a **BED12** file without `chr` prefix called `gencode.v38.annotation.nochr.clean.bed`, then we can use this for the strandedness analysis.  
 
-1. Navigate to ~/path/to/Bulk_rnaseq/scripts    
+1. Navigate to /path/to/Bulk_rnaseq/scripts    
 2. Create file `strandedness_PRJNA437330.sh`  
 3. Copy/paste/save the bash script here below into the `strandedness_PRJNA437330.sh`   
   
@@ -1463,11 +1462,11 @@ set -euo pipefail
 #~ # ###################
 
 
-TRANSCRIPTOMICS="$1"						# set the path, e.g. ~/path/to/Bulk_rnaseq/
+TRANSCRIPTOMICS="$1"						# set the path, e.g. /path/to/Bulk_rnaseq/
 DATA_DIR="$TRANSCRIPTOMICS/data"
 PROJECT_NAME="PRJNA437330"   			# Literally, the project's name: PRJNA437330
-PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"	# e.g. ~/path/to/Bulk_rnaseq/data/PRJNA437330
-REF_DIR="$TRANSCRIPTOMICS/reference"	# e.g. ~/path/to/Bulk_rnaseq/reference
+PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"	# e.g. /path/to/Bulk_rnaseq/data/PRJNA437330
+REF_DIR="$TRANSCRIPTOMICS/reference"	# e.g. /path/to/Bulk_rnaseq/reference
 INTERVALS="$REF_DIR/intervals"
 
 BED12_NOCHR="$INTERVALS/gencode.v38.annotation.nochr.clean.bed"
@@ -1688,7 +1687,7 @@ set -euo pipefail
 #~ # PATHS
 #~ # ###################
 
-TRANSCRIPTOMICS="$1"		## set the path, e.g. ~/path/to/Bulk_rnaseq/
+TRANSCRIPTOMICS="$1"		## set the path, e.g. /path/to/Bulk_rnaseq/
 INTERVALS="$TRANSCRIPTOMICS/reference/intervals"
 GTF="$INTERVALS"/gencode.v38.annotation.gtf.gz
 GTF_NOCHR="$INTERVALS"/gencode.v38.annotation.nochr.gtf.gz
@@ -1779,7 +1778,7 @@ GTF without 'chr'
 In terminal, run these codes:
   
 ```bash
-samtools view -F 0x904 ~/path/to/SRR6815993.dedup.bam |
+samtools view -F 0x904 /path/to/SRR6815993.dedup.bam |
 awk '{count[$5]++}
 END {
     print "MAPQ\tAlignments"
@@ -1788,7 +1787,7 @@ END {
 }' |
 sort -n
 
-samtools view -F 0x904 ~/path/to/SRR6816017.dedup.bam |
+samtools view -F 0x904 /path/to/SRR6816017.dedup.bam |
 awk '{count[$5]++}
 END {
     print "MAPQ\tAlignments"
@@ -1842,17 +1841,17 @@ set -euo pipefail
 #~ # PATHS
 #~ # ###################
 
-TRANSCRIPTOMICS="$1"		## set the path, e.g. ~/path/to/Bulk_rnaseq/
+TRANSCRIPTOMICS="$1"		## set the path, e.g. /path/to/Bulk_rnaseq/
 DATA_DIR="$TRANSCRIPTOMICS/data"
 PROJECT_NAME="PRJNA437330"   # Literally, the project's name: PRJNA437330
-PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. ~/path/to/Bulk_rnaseq/data/PRJNA437330
+PROJECT_DIR="$DATA_DIR/$PROJECT_NAME"   # e.g. /path/to/Bulk_rnaseq/data/PRJNA437330
  
 THREADS=10
 
 
-QC="$PROJECT_DIR/qc"                    # ~/path/to/Bulk_rnaseq/data/PRJNA437330/qc
+QC="$PROJECT_DIR/qc"                    # /path/to/Bulk_rnaseq/data/PRJNA437330/qc
 
-REF="$TRANSCRIPTOMICS/reference"	# e.g. ~/path/to/Bulk_rnaseq/reference
+REF="$TRANSCRIPTOMICS/reference"	# e.g. /path/to/Bulk_rnaseq/reference
 INTERVALS="$REF/intervals"
 GTF="$INTERVALS/gencode.v38.annotation.gtf.gz"
 
@@ -1963,7 +1962,7 @@ Unassigned_NonSplit	0	0
 Unassigned_NoFeatures	314661	222024
 Unassigned_Overlapping_Length	0	0
 Unassigned_Ambiguity	392526	304908
-``` 
+```
 
 <br>
 
@@ -2058,8 +2057,8 @@ This is consistent with the same annotation structure and the same BAM files bei
 3. **Folder structure**: Output files strandedness and featureCounts.  
 
 See:
-- `~/path/to/Bulk_rnaseq/data/PRJNA437330/strandedness`  
-- `~/path/to/Bulk_rnaseq/data/PRJNA437330/gene_counts`
+- `/path/to/Bulk_rnaseq/data/PRJNA437330/strandedness`  
+- `/path/to/Bulk_rnaseq/data/PRJNA437330/gene_counts`
 
 ```bash
 /path/to/Bulk_rnaseq/
