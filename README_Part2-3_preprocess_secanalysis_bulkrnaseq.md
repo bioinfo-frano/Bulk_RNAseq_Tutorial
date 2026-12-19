@@ -909,10 +909,44 @@ Bulk_rnaseq
 <br>
 
 > [!IMPORTANT]  
-> As mentioned in [Part I – Create a BED12 file](README_Part2-3_secondary_bulkrnaseq.md), it's important to know whether the chromosomes are shown with the prefix "**chr**" or not. 
-> 
-> In t
-
+> As mentioned in [Part I – Create a BED12 file](README_Part2-3_secondary_bulkrnaseq.md), it's important to know whether the chromosomes are shown with the prefix "**chr**" or not.  
+> To know about the presence of "**chr**" from the alignment files `SRR6815993.dedup.bam` and `SRR6816017.dedup.bam`, activate environment `RNA1`, and run this **samtools view** command:  
+>
+> ```bash   
+> samtools view -H /path/to/Bulk_rnaseq/data/PRJNA437330/SRR6815993/aligned/SRR6815993.dedup.bam | grep '^@SQ' | head -n25
+> ```   
+> Output:  
+>  
+> @SQ	SN:1	LN:248956422  
+> @SQ	SN:10	LN:133797422  
+> @SQ	SN:11	LN:135086622  
+> @SQ	SN:12	LN:133275309  
+> @SQ	SN:13	LN:114364328  
+> @SQ	SN:14	LN:107043718  
+> @SQ	SN:15	LN:101991189  
+> @SQ	SN:16	LN:90338345   
+> @SQ	SN:17	LN:83257441  
+> @SQ	SN:18	LN:80373285  
+> @SQ	SN:19	LN:58617616  
+> @SQ	SN:2	LN:242193529   
+> @SQ	SN:20	LN:64444167  
+> @SQ	SN:21	LN:46709983  
+> @SQ	SN:22	LN:50818468  
+> @SQ	SN:3	LN:198295559  
+> @SQ	SN:4	LN:190214555  
+> @SQ	SN:5	LN:181538259  
+> @SQ	SN:6	LN:170805979  
+> @SQ	SN:7	LN:159345973  
+> @SQ	SN:8	LN:145138636  
+> @SQ	SN:9	LN:138394717  
+> @SQ	SN:MT	LN:16569  
+> @SQ	SN:X	LN:156040895  
+> @SQ	SN:Y	LN:57227415  
+>
+> There's no presence of "**chr**" prefix after "SN:". Chromosomes are then displayed as numbers and mitochondrial chromosome is represented as "MT".   
+> Conclusion: similar to the HISAT2 indexes, the `bam` files don't have "chr" prefixes.  
+> This imformation will be very useful at the moment of generating the gene-matrix with `featureCounts` because this tool requires a GTF file, which should have chromosomes without "**chr**" prefixes, thus, avoiding any imcompatibility with `.bam` files.
+  
 <br>
 
 
