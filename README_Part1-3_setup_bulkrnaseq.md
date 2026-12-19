@@ -438,7 +438,7 @@ MT dna:chromosome chromosome:GRCh38:MT:1:16569:1 REF
 X dna:chromosome chromosome:GRCh38:X:1:156040895:1 REF  
 Y dna:chromosome chromosome:GRCh38:Y:2781480:56887902:1 REF  
 >
-> There's no presence of "chr" prefix on column 1. Chromosomes are displayed as numbers and mitochondrial chromosome is represented as "MT".
+> There's no presence of "chr" prefix on column 1. Chromosomes are displayed as numbers and mitochondrial chromosome is represented as "MT".  
 > Conclusion: the HISAT2 indexes don't have "chr" prefixes.
   
 ---
