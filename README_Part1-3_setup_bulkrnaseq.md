@@ -397,11 +397,49 @@ Alteratives indexes such as **genome** and **genome_snp** are used when you **do
 The alternative **genome_snp_tran** is when you want both variant‑aware mapping and splice‑aware mapping. It's substantially larger and might be unnecessary for this bulk RNA-seq workflow.  
 The indexes **genome_rep(above 2.2.0)** and **genome_snp_rep(above 2.2.0)** correspond to studies involving repetitive elements (TEs, LINEs, SINEs) and genome + SNPs + repeat annotations, respectively.
 
+<br>
   
 > [!WARNING]  
 > Building a human HISAT2 index from scratch can take a considerable amount of time and disk space, so we use the pre-built indexes provided by the HISAT2 developers.
   
 <br>
+
+> [!IMPORTANT]  
+> As above mentioned in the beginning of this chapter, the HISAT2 indexes are used for the alignment of preprocessed fastq files. Since it is unknown whether the indexes are showing the chromosomes with or without the prefix "chr", I would strongly advise to retrieve this information. In Terminal, activate `RNA1` environment and run this command:
+>
+> ```bash   
+> hisat2-inspect -n /path/to/Bulk_rnaseq/reference/hisat2_index/grch38_tran/genome_tran | head -n25     
+> ```   
+> Output: 
+>
+> 1 dna:chromosome chromosome:GRCh38:1:1:248956422:1 REF
+10 dna:chromosome chromosome:GRCh38:10:1:133797422:1 REF
+11 dna:chromosome chromosome:GRCh38:11:1:135086622:1 REF
+12 dna:chromosome chromosome:GRCh38:12:1:133275309:1 REF
+13 dna:chromosome chromosome:GRCh38:13:1:114364328:1 REF
+14 dna:chromosome chromosome:GRCh38:14:1:107043718:1 REF
+15 dna:chromosome chromosome:GRCh38:15:1:101991189:1 REF
+16 dna:chromosome chromosome:GRCh38:16:1:90338345:1 REF
+17 dna:chromosome chromosome:GRCh38:17:1:83257441:1 REF
+18 dna:chromosome chromosome:GRCh38:18:1:80373285:1 REF
+19 dna:chromosome chromosome:GRCh38:19:1:58617616:1 REF
+2 dna:chromosome chromosome:GRCh38:2:1:242193529:1 REF
+20 dna:chromosome chromosome:GRCh38:20:1:64444167:1 REF
+21 dna:chromosome chromosome:GRCh38:21:1:46709983:1 REF
+22 dna:chromosome chromosome:GRCh38:22:1:50818468:1 REF
+3 dna:chromosome chromosome:GRCh38:3:1:198295559:1 REF
+4 dna:chromosome chromosome:GRCh38:4:1:190214555:1 REF
+5 dna:chromosome chromosome:GRCh38:5:1:181538259:1 REF
+6 dna:chromosome chromosome:GRCh38:6:1:170805979:1 REF
+7 dna:chromosome chromosome:GRCh38:7:1:159345973:1 REF
+8 dna:chromosome chromosome:GRCh38:8:1:145138636:1 REF
+9 dna:chromosome chromosome:GRCh38:9:1:138394717:1 REF
+MT dna:chromosome chromosome:GRCh38:MT:1:16569:1 REF
+X dna:chromosome chromosome:GRCh38:X:1:156040895:1 REF
+Y dna:chromosome chromosome:GRCh38:Y:2781480:56887902:1 REF
+>
+> There's no presence of "chr" prefix on column 1. Chromosomes are displayed as numbers and mitochondrial chromosome is represented as "MT".
+> Conclusion: the HISAT2 indexes don't have "chr" prefixes.
   
 ---
 
