@@ -1357,8 +1357,8 @@ Observations:
 
 - Mapping quality is broadly comparable.  
 - The infected sample has more secondary alignments. This suggests greater ambiguity in genomic placement for some reads. It is worth monitoring, particularly when interpreting downstream gene counts.   
-- The infected sample has substantially higher duplication. Its duplication percentage is 42.47%, compared with 31.11% in the mock sample. Its estimated library size is also lower. This could reflect differences in transcript abundance, library complexity, amplification or other technical factors. We cannot distinguish these explanations from these metrics alone.  
-  
+- The infected sample has substantially higher duplication. Its duplication percentage is 42.47%, compared with 31.11% in the mock sample. Its estimated library size is also lower. This could reflect differences in transcript abundance, library complexity, amplification or other technical factors. We cannot distinguish these explanations from these metrics alone.
+
 <br>
 
 ## 2. Determination of strandedness
@@ -1769,10 +1769,11 @@ GTF without 'chr'
 ```
 
 <br>
-**Step 2**: Get to know the mapping quality (MAPQ) of the `.bam` samples
-  
-In terminal, run these codes:
 
+**Step 2**: Get to know the mapping quality (MAPQ) of the `.bam` samples  
+   
+In terminal, run these codes:
+  
 ```bash
 samtools view -F 0x904 ~/path/to/SRR6815993.dedup.bam |
 awk '{count[$5]++}
@@ -1813,9 +1814,12 @@ To apply a minimum mapping-quality threshold of 10 during gene counting, the fea
 
 Note: By default, featureCounts uses a minimum MAPQ threshold of 0, meaning that MAPQ 0 alignments are not excluded by this filter. Therefore, specifying -Q 10 establishes a more stringent mapping-quality threshold.  
   
+<br>
+
 > [!NOTE]  
-> `samtools view -F 0x904` excludes unmapped, secondary and supplementary alignments. This means primary alignments.  
-  
+> `samtools view -F 0x904` excludes unmapped, secondary and supplementary alignments. This means that the code will count primary alignments.  
+
+<br>  
   
 **Step 3**: Create a bash script to run `featureCounts`
   
@@ -1937,8 +1941,9 @@ The last two columns, represented as the two samples, are the ***raw gene-level 
 
 2. Summary `PRJNA437330_gene_counts_nochr.txt.summary`   
   
-The featureCounts summary tells you what happened to each sequenced read pair (fragment) during gene assignment. Each fragment is placed into one category: either it was successfully assigned to a gene (`Assigned`) or it was not assigned for a particular reason (`Unassigned_*`).
+The `featureCounts summary` tells you what happened to each sequenced read pair (fragment) during gene assignment. Each fragment is placed into one category: either it was successfully assigned to a gene (`Assigned`) or it was not assigned for a particular reason (`Unassigned_*`).
 
+```text
 Status	/path/to/SRR6815993.dedup.bam	/path/to/SRR6816017.dedup.bam
 Assigned	4745214	4408782
 Unassigned_Unmapped	77328	102372
@@ -1954,8 +1959,10 @@ Unassigned_NonSplit	0	0
 Unassigned_NoFeatures	314661	222024
 Unassigned_Overlapping_Length	0	0
 Unassigned_Ambiguity	392526	304908
-  
-  
+``` 
+
+<br>
+
 2.1. **Meaning of each status**
   
 | Status | Meaning | Why fragments receive this status |
@@ -1975,6 +1982,8 @@ Unassigned_Ambiguity	392526	304908
 | **Unassigned_Overlapping_Length** | Fragment did not meet the minimum overlap-length requirement. | Your minimum overlap requirement was the default of 1 base, and no fragments were assigned to this category. |
 | **Unassigned_Ambiguity** | Fragment overlapped features belonging to more than one gene. | featureCounts could not assign it unambiguously to a single gene, so it was excluded. |
 
+<br>
+
 2.2. **Comparison between your samples**  
   
 | Status | Mock | Infected | Interpretation |
@@ -1987,7 +1996,8 @@ Unassigned_Ambiguity	392526	304908
 | Unassigned_NoFeatures | 314,661 | 222,024 | Mapped fragments not overlapping annotated exons |
 | Unassigned_Ambiguity | 392,526 | 304,908 | Fragments overlapping multiple genes ambiguously |
   
-  
+<br>
+
 2.3. **Why are duplicate fragments not excluded?**  
   
 It was used in `picard MarkDuplicates` the option `REMOVE_DUPLICATES=false`
@@ -1998,7 +2008,8 @@ Your featureCounts command did not include a duplicate-exclusion option, so dupl
 
 This is a reasonable approach for RNA-seq: identical read positions can arise from genuinely abundant transcripts, not only PCR amplification.
   
-  
+<br>
+
 2.4. **Important distinction: assigned does not mean uniquely mapped** 
 
 Your `Assigned` category means that featureCounts successfully assigned a fragment to an annotated gene under your chosen settings.
@@ -2040,7 +2051,7 @@ This is consistent with the same annotation structure and the same BAM files bei
 
 <br>
 
-**Folder structure**: Output files strandedness and featureCounts.  
+3. **Folder structure**: Output files strandedness and featureCounts.  
 
 See:
 - `~/path/to/Bulk_rnaseq/data/PRJNA437330/strandedness`  
@@ -2148,8 +2159,8 @@ See:
 
 <br>
 
-If you have reached the end of **PART I**, I congratulate you!!  
-Continue to the 👉 [Part II – Secondary analysis](README_Part2-3_secondary_bulkrnaseq.md), where you'll start with the preprocessing analysis to alignment till the generation of raw counts tables, using bash and nextflow scripting explained step-by-step.
+If you have reached the end of **PART II**, I congratulate you!!  
+I hope very soon I will have prepared the same analysis written in Nextflow, also in three parts. 
 
 Go back to the top of 👉 [Part I – Setup & data preparation](README_Part1-3_setup_bulkrnaseq.md#part-i--setup--data-preparation)
 
