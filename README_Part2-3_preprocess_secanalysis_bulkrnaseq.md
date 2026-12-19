@@ -1576,8 +1576,12 @@ This can happen for several reasons, including:
 - Reads overlapping regions where strand assignment is ambiguous.  
 - Reads that cannot be confidently assigned using the supplied gene annotation.  
   
+<br>
+
 > [!IMPORTANT]  
 > A stranded kit preserves strand information for every transcript, **regardless of whether** the gene sits on the + strand or the − strand of the chromosome. The kit does not "prefer" genes on one strand. Whether the strandedness of reads is forward, reverse, or unstranded is crucially important for setting up the right `-s` parameter in featureCounts. If your library is reverse-stranded but you use `-s 1` (which means **forward stranded**), many reads will be discarded — sometimes half of them. This is the most common cause **of missing or under-counted genes.**
+
+<br>
 
 A kit is either unstranded or stranded, and if it's stranded, it is specifically either forward-stranded or reverse-stranded. The forward/reverse distinction is not optional — it's baked into the chemistry of the kit.
 
