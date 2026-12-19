@@ -906,8 +906,16 @@ Bulk_rnaseq
 
 
 ![**MultiQC of HISAT2 and MarkDuplicates**](images/multiqc_cutadapt_samples_1.png)  
+<br>
+
+> [!IMPORTANT]  
+> As mentioned in [Part I – Create a BED12 file](README_Part2-3_secondary_bulkrnaseq.md), it's important to know whether the chromosomes are shown with the prefix "**chr**" or not. 
+> 
+> In t
 
 <br>
+
+
 
 ### Interpreting alignment and duplicate reports
 
@@ -1629,7 +1637,7 @@ The tool that calculates this, which considers the strandedness and the metadata
 
 **Step 1**: Generate a GTF file without prefix "chr"    
    
-Since the BAM files `SRR6815993.dedup.bam` and `SRR6816017.dedup.bam` showed no presence of "chr" prefix, we must therefore use a GTF file without this prefix in order to make the generation of the gene matrix compatible between BAM and GTF files.
+Since the BAM files, `SRR6815993.dedup.bam` and `SRR6816017.dedup.bam`, showed no presence of "chr" prefix, we must therefore use a GTF file without this prefix in order to make the generation of the gene matrix compatible between BAM and GTF files.
 
 1. Create `stripping_chr_from_GTF_nochr.sh`    
 2. Copy/paste/save the script here below to the `.sh` file   
