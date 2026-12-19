@@ -2040,6 +2040,114 @@ This is consistent with the same annotation structure and the same BAM files bei
 
 <br>
 
+**Folder structure**: Output files strandedness and featureCounts.  
+
+See:
+- `~/path/to/Bulk_rnaseq/data/PRJNA437330/strandedness`  
+- `~/path/to/Bulk_rnaseq/data/PRJNA437330/gene_counts`
+
+```bash
+/path/to/Bulk_rnaseq/
+├── data
+│   └── PRJNA437330
+│       ├── gene_counts
+│       │   ├── featureCounts.log
+│       │   ├── PRJNA437330_gene_counts_nochr.txt
+│       │   ├── PRJNA437330_gene_counts_nochr.txt.summary
+│       ├── qc
+│       │   ├── qc_post_align
+│       │   │   ├── multiqc_post_alignment_data
+│       │   │   └── multiqc_post_alignment.html
+│       │   ├── raw
+│       │   │   ├── multiqc_data
+│       │   │   ├── multiqc_report.html
+│       │   │   ├── SRR6815993_1_fastqc.html
+│       │   │   ├── SRR6815993_1_fastqc.zip
+│       │   │   ├── SRR6815993_2_fastqc.html
+│       │   │   ├── SRR6815993_2_fastqc.zip
+│       │   │   ├── SRR6816017_1_fastqc.html
+│       │   │   ├── SRR6816017_1_fastqc.zip
+│       │   │   ├── SRR6816017_2_fastqc.html
+│       │   │   └── SRR6816017_2_fastqc.zip
+│       │   └── trimmed
+│       │       ├── multiqc_data
+│       │       ├── multiqc_report.html
+│       │       ├── SRR6815993_R1.trimmed_fastqc.html
+│       │       ├── SRR6815993_R1.trimmed_fastqc.zip
+│       │       ├── SRR6815993_R2.trimmed_fastqc.html
+│       │       ├── SRR6815993_R2.trimmed_fastqc.zip
+│       │       ├── SRR6816017_R1.trimmed_fastqc.html
+│       │       ├── SRR6816017_R1.trimmed_fastqc.zip
+│       │       ├── SRR6816017_R2.trimmed_fastqc.html
+│       │       └── SRR6816017_R2.trimmed_fastqc.zip
+│       ├── SRR6815993
+│       │   ├── aligned
+│       │   │   ├── SRR6815993.dedup.bam
+│       │   │   ├── SRR6815993.dedup.bam.bai
+│       │   │   └── SRR6815993.sorted.bam
+│       │   ├── logs
+│       │   │   ├── cutadapt_SRR6815993.log
+│       │   │   ├── SRR6815993_dedup_metrics.txt
+│       │   │   ├── SRR6815993.flagstat.txt
+│       │   │   ├── SRR6815993.hisat2.log
+│       │   │   ├── SRR6815993.hisat2.stderr.log
+│       │   │   └── SRR6815993_markduplicates.log
+│       │   ├── raw_fastq
+│       │   │   ├── SRR6815993_1.fastq.gz
+│       │   │   └── SRR6815993_2.fastq.gz
+│       │   └── trimmed
+│       │       ├── SRR6815993_R1.trimmed.fastq.gz
+│       │       └── SRR6815993_R2.trimmed.fastq.gz
+│       ├── SRR6816017
+│       │   ├── aligned
+│       │   │   ├── SRR6816017.dedup.bam
+│       │   │   ├── SRR6816017.dedup.bam.bai
+│       │   │   └── SRR6816017.sorted.bam
+│       │   ├── logs
+│       │   │   ├── cutadapt_SRR6816017.log
+│       │   │   ├── SRR6816017_dedup_metrics.txt
+│       │   │   ├── SRR6816017.flagstat.txt
+│       │   │   ├── SRR6816017.hisat2.log
+│       │   │   ├── SRR6816017.hisat2.stderr.log
+│       │   │   └── SRR6816017_markduplicates.log
+│       │   ├── raw_fastq
+│       │   │   ├── SRR6816017_1.fastq.gz
+│       │   │   └── SRR6816017_2.fastq.gz
+│       │   └── trimmed
+│       │       ├── SRR6816017_R1.trimmed.fastq.gz
+│       │       └── SRR6816017_R2.trimmed.fastq.gz
+│       └── strandedness
+│           ├── SRR6815993_strandedness.txt
+│           └── SRR6816017_strandedness.txt
+├── reference
+│   ├── hisat2_index
+│   │   ├── grch38_tran
+│   │   │   ├── genome_tran.1.ht2
+...         ... 
+│   │   │   ├── genome_tran.8.ht2
+│   │   │   └── make_grch38_tran.sh
+│   │   └── grch38_tran.tar.gz
+│   └── intervals
+│       ├── gencode.v38.annotation.bed
+│       ├── gencode.v38.annotation.genepred
+│       ├── gencode.v38.annotation.gtf.gz
+│       ├── gencode.v38.annotation.nochr.bed
+│       └── gencode.v38.annotation.nochr.gtf.gz
+└── scripts
+    ├── RNA1_environment.yml
+    ├── RNA1_PRJNA437330_preprocessing_1_3.sh    
+    ├── RNA1_PRJNA437330_alignment_RG_MD_2_3.sh
+    ├── RNA1_PRJNA437330_featureCounts_3_3.sh
+    ├── sra_PRJNA437330.sh
+    ├── strandedness_PRJNA437330.sh
+    └── stripping_chr_from_GTF_nochr.sh
+    
+```
+
+
+
+<br>
+
 If you have reached the end of **PART I**, I congratulate you!!  
 Continue to the 👉 [Part II – Secondary analysis](README_Part2-3_secondary_bulkrnaseq.md), where you'll start with the preprocessing analysis to alignment till the generation of raw counts tables, using bash and nextflow scripting explained step-by-step.
 
