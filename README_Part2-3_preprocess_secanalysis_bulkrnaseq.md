@@ -10,6 +10,8 @@
 - [Bash: Secondary analysis](#bash-secondary-analysis) 
     - [1. Alignment / marking duplicates & QC](#1-alignment-mark-duplicates-and-qc-hisat2--markduplicates--multiqc)  
       - [Interpreting alignment and duplicate reports](#interpreting-alignment-and-duplicate-reports)
+        - [1. samtools flagstat: alignment statistics](#1-samtools-flagstat-alignment-statistics)
+        - [2. picard MarkDuplicates: duplication and library complexity](#2-picard-markduplicates-duplication-and-library-complexity)
     - [2. Determination of strandedness](#2-determination-of-strandedness)  
     - [3. featureCounts: Gene-level paired-end read quantification](#3-featurecounts-gene-level-paired-end-read-quantification)  
 - [Visualization](#visualization)  
@@ -945,7 +947,7 @@ Bulk_rnaseq
 
 ### Interpreting alignment and duplicate reports
 
-1. **`samtools flagstat`: alignment statistics**  
+#### 1. **`samtools flagstat`: alignment statistics**  
   
 `samtools flagstat` summarises the alignment records in a BAM file. It reports information about mapped reads, paired-end relationships, secondary alignments and duplicate flags.
 
@@ -1096,7 +1098,7 @@ The infected sample has more records in this category. This can arise from disco
   
 <br>
 
-2. **`picard MarkDuplicates`: duplication and library complexity**  
+#### 2. **`picard MarkDuplicates`: duplication and library complexity**  
    
 **Comparison of Picard metrics** `*_dedup_metrics.txt`
 
