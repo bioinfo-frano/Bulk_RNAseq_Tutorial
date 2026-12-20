@@ -14,7 +14,7 @@
         - [2. picard MarkDuplicates: duplication and library complexity](#2-picard-markduplicates-duplication-and-library-complexity)
     - [2. Determination of strandedness](#2-determination-of-strandedness)  
     - [3. featureCounts: Gene-level paired-end read quantification](#3-featurecounts-gene-level-paired-end-read-quantification)  
-- [Visualization](#visualization)  
+- [Visualization (IGV)](#visualization-igv)  
 
 
 ## Introduction
@@ -2171,8 +2171,13 @@ See:
 
 <br>
 
-## Visualization
+---
 
+## Visualization (IGV)
+
+
+
+---
 <br>
 
 If you have reached the end of **Part II**, I congratulate you!!  
