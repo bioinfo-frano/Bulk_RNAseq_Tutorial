@@ -8,14 +8,10 @@
     - [1. QC report of raw datasets](#bash-preprocessing)  
     - [2. Trimming / filtering of reads & QC](#2-trimmingfiltering--qc-cutadapt--fastqc--multiqc)
 - [Bash: Secondary analysis](#bash-secondary-analysis) 
-    - [1. Alignment / marking duplicates & QC](#bash-secondary-analysis)  
+    - [1. Alignment / marking duplicates & QC](#1-alignment-mark-duplicates-and-qc-hisat2--markduplicates--multiqc)  
+      - [Interpreting alignment and duplicate reports](#interpreting-alignment-and-duplicate-reports)
     - [2. Determination of strandedness](#2-determination-of-strandedness)  
     - [3. featureCounts: Gene-level paired-end read quantification](#3-featurecounts-gene-level-paired-end-read-quantification)  
-- [Nextflow: Preprocessing](#i-nextflow-preprocessing)  
-- [Nextflow: Alignment and mark duplicates](#ii-nextflow-alignment-and-mark-duplicates)  
-- [Nextflow: Gene-level paired-end read quantification](#iii-nextflow-gene-level-paired-end-read-quantification)  
-- [Visualization](#visualization)
-
 
 ## Introduction
 
@@ -536,8 +532,6 @@ SORT_THREADS=3
 SORT_MEMORY="500M"
 
 QC="$PROJECT_DIR/qc"                    # /path/to/Bulk_rnaseq/data/PRJNA437330/qc
-QC_RAW="$QC/raw"
-QC_TRIM="$QC/trimmed"
 
 REF="$TRANSCRIPTOMICS/reference"
 HISAT2_INDEX="$REF/hisat2_index/grch38_tran/genome_tran"
@@ -718,7 +712,7 @@ done
 > [!NOTE]  
 > **How the alignment and mark duplicates loops work**:
 >
-> At this stage of the pipeline, the input files are the trimmed paired-end FASTQ files located in `/path/to/Bulk_rnaseq/results/trimmed`   
+> At this stage of the pipeline, the input files are the trimmed paired-end FASTQ files located in `/path/to/Bulk_rnaseq/data/PRJNA437330/$SAMPLE/trimmed`   
 >
 > The `for` loop processes both samples (`SRR6815993` and `SRR6816017`) automatically. The script defines a list called `SAMPLES`, which stores the sequencing accession IDs. This is in essence the same as for the previous script, in the trimming chunk. However, before the script loops over the alignment (HISAT2), it should be defined the read groups (RG) for each `SAMPLE`. During each iteration, the loop aligns one sample, adds the corresponding **RG** information, sorts the alignments with `samtools sort`, and saves a separate HISAT2 log file for that sample.
 >
@@ -838,12 +832,12 @@ Bulk_rnaseq
 <br>
 
 > [!IMPORTANT]  
-> It's important to notice the difference between **optical** and **non optical duplicates**  
+> It's important to notice the difference between **optical** and **non-optical duplicates**  
 >
 > **Optical duplicates**: It's a type of sequencing artefact, which happens when a single amplification cluster is incorrectly detected as multiple clusters by the optical sensor of the sequencing instrument 👉 [Documentation: MarkDuplicates (Picard)](https://gatk.broadinstitute.org/hc/en-us/articles/360036834611-MarkDuplicates-Picard).   
-> The samples used for this analysis, from SRA, show no information to calculate optical duplicates. To do so, it's necessary to add the option `--READ_NAME_REGEX` and `--OPTICAL_DUPLICATE_PIXEL_DISTANCE ` to **picard MarkDuplicates** chunk.  
+> Because SRA-stripped read names lack flow-cell, tile, and cluster coordinates, Picard cannot identify optical duplicates; supplying `--READ_NAME_REGEX` and `--OPTICAL_DUPLICATE_PIXEL_DISTANCE` would only help with FASTQs that retain full read names..  
 >
-> **Duplicate Pairs nonoptical**: Another type of artifact, where identical DNA/RNA fragments are generated during library preparation, primarily via PCR amplification, rather than from optical sensor errors on the sequencer.
+> **Non-optical duplicates**: Another type of artifact, where identical DNA/RNA fragments are generated during library preparation, primarily via PCR amplification, rather than from optical sensor errors on the sequencer.
 >
 > <https://www.reddit.com/r/bioinformatics/comments/1as62s3/can_anyone_help_me_figure_out_what_is_duplicate/>
 
@@ -889,9 +883,9 @@ Bulk_rnaseq
 
 <br>
 
-> [!IMPORTANT]
+> [!NOTE]
 > 
-> Running `picard MarkDuplicates` with `VALIDATION_STRINGENCY=STRICT` did not result in validation errors. That is good. 
+> `picard MarkDuplicates` completed with `VALIDATION_STRINGENCY=STRICT` without validation errors, which is reassuring.    
 
 <br>
 
@@ -899,7 +893,7 @@ Bulk_rnaseq
   - Filtered Reads
     - `SRR6815993`: 97.2% ✅  
     - `SRR6816017`: 96.2% ✅  
-  - Trimmed Sequence Lengths (3'): shows the amount of reads trimmed in x amount of bases from their 3' end. Example, when x-axis shows 10bp length trimmmed and 5000 read counts in y-axis means that there are 5000 reads had 10bp trimmed from 3' end.
+  - Trimmed Sequence Lengths (3'): shows how many reads had N bases trimmed from their 3′ end (e.g., 5000 reads with 10 bp trimmed).
 
 <br>
 
@@ -908,7 +902,7 @@ Bulk_rnaseq
 <br>
 
 > [!IMPORTANT]  
-> As mentioned in [Part I – Create a BED12 file](README_Part2-3_secondary_bulkrnaseq.md), it's important to know whether the chromosomes are displayed with the prefix "**chr**" or not in the `.bam` files.  
+> As mentioned in [Part I – Create a BED12 file](README_Part1-3_setup_bulkrnaseq.md#v-create-a-bed12-file), it's important to know whether the chromosomes are displayed with the prefix "**chr**" or not in the `.bam` files.  
 > To know about the presence of "**chr**" from the alignment files `SRR6815993.dedup.bam` and `SRR6816017.dedup.bam`, activate environment `RNA1`, and run this `**samtools view**` command:  
 >
 > ```bash   
@@ -944,7 +938,7 @@ Bulk_rnaseq
 >
 > There's no presence of "**chr**" prefix after "SN:". Chromosomes are then displayed as numbers and mitochondrial chromosome is represented as "MT".   
 > Conclusion: similar to the HISAT2 indexes, the `bam` files don't have "chr" prefixes.  
-> This imformation will be very useful at the moment of generating a proper gene-matrix with `featureCounts` because this tool requires a GTF file, which, with these particular `.bam` files, should have chromosomes without "**chr**" prefixes.  
+> This information will be very useful at the moment of generating a proper gene-matrix with `featureCounts` because this tool requires a GTF file, which, with these particular `.bam` files, should have chromosomes without "**chr**" prefixes.  
   
 
 ### Interpreting alignment and duplicate reports
@@ -999,12 +993,16 @@ The `+ 0` notation means that zero records were classified as QC-failed. That is
 
 `12196621 + 0 primary mapped (94.37% : N/A)`: overall alignment rate of 94.37% for the mock sample.
 
-`12924648 primary
-4073816 secondary` : The 4,073,816 secondary records represent additional alignments for reads that can map to multiple genomic locations.
+`4073816 secondary` : The 4,073,816 secondary records represent additional alignments for reads that can map to multiple genomic locations.
 
-`3793871 duplicates` : If we divide this by the number of primary alignment records: 3793871/12924648 * 100 = 29.36% -> **Duplicate-flagged records**
+`3793871 duplicates` : If we divide this by the number of primary alignment records: 3793871/12924648 * 100 = 29.35% -> **Duplicate-flagged records**
 
 `11334958 + 0 properly paired (87.70% : N/A)` : 87.70% of primary alignment records belong to pairs that HISAT2/SAMtools classify as properly paired. The remaining records are not necessarily errors. They can include singletons, discordant pairs and other alignments that do not satisfy the proper-pair criteria.
+
+<br>
+
+> [!NOTE]  
+> `3793871 duplicates` : 3,793,871 duplicate-flagged records, i.e. **29.35% of all primary records (including unmapped)**. Note that Picard's `PERCENT_DUPLICATION` uses a slightly different denominator — primary **mapped** records — and reports **31.11%** for this sample (see section 4).
 
 <br>
 
@@ -1044,11 +1042,12 @@ A. **Total, primary and secondary alignments**
 - **Primary alignments**: the primary alignment selected for each read.
 - **Secondary alignments**: additional reported alignments for reads that map to multiple genomic locations.
 - **Supplementary alignments**: additional alignment segments, often associated with split or chimeric alignments.
+  
 Both samples have zero supplementary alignments.
   
 The infected sample has substantially more secondary alignments. This suggests that a larger proportion of its reads have multiple possible mapping locations.
   
-For example, repetitive genomic regions, homologous sequences and reads with limited sequence uniqueness can contribute to this.  
+Likely contributors include repetitive genomic regions, homologous sequences and reads with limited sequence uniqueness.  
 
 This is worth recording, but it does not automatically indicate a problem with the infected sample.  
 
@@ -1065,8 +1064,8 @@ For assessing how many sequenced reads successfully aligned, the focus should be
 
 - Mock: 94.37%.
 - Infected: 93.92%.
-These are good alignment rates for your host-reference alignment.
-These alignment are against the human reference genome and do not measure Salmonella transcript abundance.
+These are good alignment rates against the host reference genome.  
+These rates reflect human reference genome mapping and do not measure Salmonella transcript abundance.
   
   
 C. **Paired-end alignment**  
@@ -1075,11 +1074,11 @@ C. **Paired-end alignment**
 |---|---:|---:|
 | Read pairs sequenced | 6,462,324 | 6,180,749 |
 | Properly paired records | 87.70% | 85.78% |
-| Both mates mapped | 5,811,625 pairs | 5,531,215 pairs |
+| Both mates mapped | 5,811,625 pairs ("= 11,623,250 records / 2") | 5,531,215 pairs |
 | Singletons | 4.44% | 4.43% |
 
 **Both mates mapped**: means that both reads in a pair have an alignment.  
-**Properly paired**: means that the pair also satisfies the expected orientation and distance criteria used by the aligner.  
+**Properly paired**: the pair satisfies the expected orientation and distance criteria used by the aligner.  
 
 Therefore, a pair can have both mates mapped but not be classified as properly paired.
   
@@ -1091,7 +1090,7 @@ D. **Mates mapped to different chromosomes**
 | Different chromosome | 42,370 | 76,244 |
 | Different chromosome, MAPQ ≥ 5 | 24,144 | 41,020 |
 
-The infected sample has more records in this category. This can arise from discordant alignments, repetitive regions, mapping ambiguity or other biological and technical factors. These numbers alone should not be interpret as evidence of contamination or poor sequencing quality.
+The infected sample has more records in this category. This can arise from discordant alignments, repetitive regions, mapping ambiguity or other biological and technical factors. These numbers alone should not be interpreted as evidence of contamination or poor sequencing quality.
   
 <br>
 
@@ -1160,8 +1159,8 @@ These comparisons demonstrate that Picard and samtools are reporting consistent 
 3. **Understanding duplicate marking**  
 
 Picard distinguishes between:  
-- UNPAIRED_READ_DUPLICATES: duplicate individual reads.  
-- READ_PAIR_DUPLICATES: duplicate paired-end fragments.  
+- `UNPAIRED_READ_DUPLICATES`: duplicate individual reads.  
+- `READ_PAIR_DUPLICATES`: duplicate paired-end fragments.  
 
 Because your data are paired-end, each duplicate read pair contributes two duplicate alignment records to the BAM.
 
@@ -1253,10 +1252,6 @@ $$
 \frac{3,793,871}{12,196,621}\times100
 =31.11\%
 $$
-  
-$$
-\frac{3,793,871}{12,196,621}\times 100 = 31.11\%
-$$  
     
 **For the infected sample**:
 
@@ -1326,7 +1321,7 @@ BIN    CoverageMult    all_sets    non_optical_sets
 This describes the distribution of duplicate sets according to their coverage multiplicity.
 
 In simplified terms:
-- **BIN**: the number of reads/fragments represented in a duplicate set.  
+- **BIN**: the size of the duplicate set — the number of reads (or read pairs, for paired-end data) sharing the same alignment coordinates.  
 - **CoverageMult**: the estimated coverage multiplier associated with that bin.  
 - **all_sets**: number of duplicate sets in that category.  
 - **non_optical_sets**: number of non-optical duplicate sets in that category.  
@@ -1354,9 +1349,7 @@ The histogram is useful for understanding library complexity and duplicate-set d
   
 Observations:  
 
-- Mapping quality is broadly comparable.  
-- The infected sample has more secondary alignments. This suggests greater ambiguity in genomic placement for some reads. It is worth monitoring, particularly when interpreting downstream gene counts.   
-- The infected sample has substantially higher duplication. Its duplication percentage is 42.47%, compared with 31.11% in the mock sample. Its estimated library size is also lower. This could reflect differences in transcript abundance, library complexity, amplification or other technical factors. We cannot distinguish these explanations from these metrics alone.
+**Bottom line**: The two libraries are comparable in mapping quality (≈94% primary mapped, ≈87% properly paired, ≈4.4% singletons). The main difference is duplication (31.11% vs. 42.47%) and the corresponding estimated library size — likely reflecting differences in transcript abundance between conditions rather than a technical failure. Duplicates were flagged, not removed, so they will still be visible downstream.
 
 <br>
 
@@ -1368,18 +1361,18 @@ During the library preparation, using a **stranded** (strand-specific) library r
 See these papers for more details:  
 - [Comprehensive comparative analysis of strand-specific RNA sequencing methods](https://www.nature.com/articles/nmeth.1491)  
 - [Comparison of stranded and non-stranded RNA-seq transcriptome profiling and investigation of gene overlap](https://link.springer.com/article/10.1186/s12864-015-1876-7)  
-- [Signal & Kahlke, 2021: how_are_we_stranded_here: quick determination of RNA‑Seq strandedness](https://pmc.ncbi.nlm.nih.gov/articles/PMC8783475/)  
+- [Signal & Kahlke, 2022: how_are_we_stranded_here: quick determination of RNA‑Seq strandedness](https://pmc.ncbi.nlm.nih.gov/articles/PMC8783475/)  
 
 **Assuming a stranded library as unstranded** can result in **over 10% false positives** and **over 6% false negatives** in downstream differential expression results (Signal et al., *BMC Bioinformatics*, 2022).  
 The strandedness information **is not available** for RNA-sequencing samples in repositories such as ENA or SRA, and **publications often do not report this information in the methods**. In fact, a randomised investigation of 50 ENA paired-end studies found that only 56% explicitly stated or mentioned strandedness in their methods (Signal et al., *BMC Bioinformatics*, 2022). Therefore, **it is important to determine the strandedness of our datasets**.
 
-`infer_experiment.py` from the package **RSeQC** is one of the tools used to determine the strandedness of RNA-seq data. The tool requires a **.bed** and a **.bam** alignment file. It compares the orientation of aligned reads against known gene annotations to infer strandedness.
+`infer_experiment.py` from the package **RSeQC** is one of the tools used to determine the strandedness of RNA-seq data. The tool requires a **BED12** and a **BAM** alignment file. It compares the orientation of aligned reads against known gene annotations to infer strandedness.
   
 `infer_experiment.py` reports three possible outcomes:
 
 - **Stranded** (forward): reads map to the same strand as the transcript
 
-- **Reversely stranded** (reverse): reads map to the opposite strand
+- **Reverse stranded** (reverse): reads map to the opposite strand
 
 - **Unstranded**: reads map to both strands with roughly equal frequency
 
@@ -1442,11 +1435,12 @@ Output:
 
 Chromosomes don't show prefix `chr` for both datasets.
 
-Since it was created a **BED12** file without `chr` prefix called `gencode.v38.annotation.nochr.clean.bed`, then we can use this for the strandedness analysis.  
+Since a **BED12** file without "chr" prefix was created (`gencode.v38.annotation.nochr.clean.bed`), we can use it for the strandedness analysis.  
 
 1. Navigate to /path/to/Bulk_rnaseq/scripts    
 2. Create file `strandedness_PRJNA437330.sh`  
-3. Copy/paste/save the bash script here below into the `strandedness_PRJNA437330.sh`   
+3. Provide permission with `chmod u+x`
+4. Copy/paste/save the bash script here below into the `strandedness_PRJNA437330.sh`   
   
 **Bash script: strandedness** 
   
@@ -1536,8 +1530,8 @@ Gene strand: + or -
 So `1++` means: "Read 1 mapped to the + strand, and the gene is on the + strand."  
 **Positive / Sense strand**: forward or coding strand that shares the same sequence direction and 5' - 3' orientation as the corresponding mRNA.
 
-Group/Pattern 1: `"1++,1--,2+-,2-+": 0.4428` → **Forward stranded**   
-Group/Pattern 2: `"1+-, 1-+, 2++, 2--": 0.4422` → **Reverse stranded**  
+Group/Pattern 1: `"1++,1--,2+-,2-+": 0.4418 (Mock), 0.4424 (Infected) → the pattern expected for a **Forward stranded**   
+Group/Pattern 2: `"1+-, 1-+, 2++, 2--": 0.4474 (Mock), 0.4412 (Infected) → the pattern expected for a **Reverse stranded**  
 
 These patterns represent the two possible orientations expected from strand-specific paired-end libraries.
 Both patterns occur at almost exactly the same frequency: 44.28% vs 44.22%
@@ -1566,7 +1560,7 @@ The strandedness **describes** the relationship between the sequencing read and 
 <br>
 
 For a strongly strand-specific library, one group should dominate the other. Typically, you would expect one fraction to be substantially higher than the other, often above 0.8.  
-For an unstranded library, the two fractions are generally much more similar. Mock and infected sample show each of them pattern fractions almost identical. Neither pattern dominates. Therefore, the results are consistent with an ***unstranded RNA-seq library***, rather than a clearly forward- or reverse-stranded library.  
+For an unstranded library, the two fractions are generally much more similar. Mock and infected sample show nearly identical fractions for the two patterns. Neither pattern dominates. Therefore, the results are consistent with an ***unstranded RNA-seq library***, rather than a clearly forward- or reverse-stranded library.  
 
 **What does "Fraction of reads failed to determine" mean?**: RSeQC cannot assign these reads confidently to either orientation pattern.
   
@@ -1578,7 +1572,7 @@ This can happen for several reasons, including:
 <br>
 
 > [!IMPORTANT]  
-> A stranded kit preserves strand information for every transcript, **regardless of whether** the gene sits on the + strand or the − strand of the chromosome. The kit does not "prefer" genes on one strand. Whether the strandedness of reads is forward, reverse, or unstranded is crucially important for setting up the right `-s` parameter in featureCounts. If your library is reverse-stranded but you use `-s 1` (which means **forward stranded**), many reads will be discarded — sometimes half of them. This is the most common cause **of missing or under-counted genes.**
+> A stranded kit preserves strand information for every transcript, **regardless of whether** the gene sits on the + strand or the − strand of the chromosome. The kit does not "prefer" genes on one strand. Whether the strandedness of reads is forward, reverse, or unstranded is crucially important for setting up the right `-s` parameter in featureCounts. If your library is reverse-stranded but you use `-s 1` (which means **forward stranded**), many reads will be discarded — sometimes half of them. This is the most common cause **of missing or under-counted genes**.  
 
 <br>
 
@@ -1642,7 +1636,7 @@ Fraction of reads explained by "1++,1--,2+-,2-+": 0.79   ← High (Group 1) → 
 Fraction of reads explained by "1+-,1-+,2++,2--": 0.10   ← Low (Group 2)
 ```
 
-**Why is this important?**: (because) The strandedness information must be passed to `featureCounts` via the `-s` parameter to ensure correct gene counting.
+**Why is this important?**: The strandedness information must be passed to `featureCounts` via the `-s` parameter to ensure correct gene counting.
 
 | Library type | Group 1 (`1++,1--,2+-,2-+`) | Group 2 (`1+-,1-+,2++,2--`) | featureCounts `-s` parameter |
 | :--- | :--- | :--- | :--- |
@@ -1673,8 +1667,9 @@ The tool that calculates this, which considers the strandedness and the metadata
    
 Since the BAM files, `SRR6815993.dedup.bam` and `SRR6816017.dedup.bam`, showed no presence of "chr" prefix, we must therefore use a GTF file without this prefix in order to make the generation of the gene matrix compatible between BAM and GTF files.
 
-1. Create `stripping_chr_from_GTF_nochr.sh`    
-2. Copy/paste/save the script here below to the `.sh` file   
+1. Create `stripping_chr_from_GTF_nochr.sh`   
+2. Provide permission with `chmod u+x`  
+3. Copy/paste/save the script here below to the `.sh` file   
   
 **Bash script: Generation of GTF file without 'chr' prefix**   
   
@@ -1827,7 +1822,8 @@ Note: By default, featureCounts uses a minimum MAPQ threshold of 0, meaning that
 **Step 3**: Create a bash script to run `featureCounts`
   
 1. Create `RNA1_PRJNA437330_featureCounts_3_3.sh`    
-2. Copy/paste/save the script here below to the `.sh` file  
+2. Provide permission with `chmod u+x`
+3. Copy/paste/save the script here below to the `.sh` file  
   
 **Bash script: featureCounts**
 
@@ -1853,7 +1849,7 @@ QC="$PROJECT_DIR/qc"                    # /path/to/Bulk_rnaseq/data/PRJNA437330/
 
 REF="$TRANSCRIPTOMICS/reference"	# e.g. /path/to/Bulk_rnaseq/reference
 INTERVALS="$REF/intervals"
-GTF="$INTERVALS/gencode.v38.annotation.gtf.gz"
+GTF="$INTERVALS/gencode.v38.annotation.nochr.gtf.gz"
 
 COUNTS="$PROJECT_DIR/gene_counts"
 OUTPUT="$COUNTS/PRJNA437330_gene_counts_nochr.txt"
@@ -1908,13 +1904,13 @@ echo "########################################"
 The output of `featureCounts` is a `.txt` file containing a table, showing metadata per gene in columns 1-6, and the so-called **raw counts** on the seventh column, which shows the counting information. **The count column is the name of each BAM file**.   
 The columns are: Geneid, Chr (chromosome, without "chr" prefix), Start, End, Strand, Length, SRR6815993.dedup.bam, SRR6816017.dedup.bam.
 
-Important: `-s 0` is just a placeholder here. Replace it with the strandedness result.
+Important: `-s 0` matches the unstranded result for these libraries. For a forward-stranded library use `-s 1`; for a reverse-stranded library use `-s 2`.
 
 A few explanations:
 
 | Option | Purpose |
 |---|---|
-| `-T 8` | Uses eight threads |
+| `-T 10` | Uses eight threads |
 | `-p` | Specifies paired-end data |
 | `--countReadPairs` | Counts read pairs as fragments rather than counting individual reads |
 | `-B` | Requires both ends of a pair to be successfully mapped |
@@ -2001,6 +1997,17 @@ Unassigned_Ambiguity	392526	304908
   
 <br>
 
+> [!NOTE]  
+> Since `REMOVE_DUPLICATES=false`, the duplicates are still in the BAM and featureCounts will count them by default.  
+> If you want to exclude duplicate-flagged reads, use `--ignoreDup`.
+
+<br>
+
+> [!NOTE]  
+> Roughly a quarter (mock) to two-fifths (infected) of fragments were excluded as multi-mapping. This is the largest unassigned category after `Unassigned_Singleton`, and it is consistent with the elevated secondary alignment counts observed for the infected sample. If you want to include multi-mapping fragments, the `-M` option to featureCounts would count them (with the trade-off of ambiguity at paralogous loci).
+
+<br>
+
 2.3. **Why are duplicate fragments not excluded?**  
   
 It was used in `picard MarkDuplicates` the option `REMOVE_DUPLICATES=false`
@@ -2015,9 +2022,8 @@ This is a reasonable approach for RNA-seq: identical read positions can arise fr
 
 2.4. **Important distinction: assigned does not mean uniquely mapped** 
 
-Your `Assigned` category means that featureCounts successfully assigned a fragment to an annotated gene under your chosen settings.
+Your `Assigned` category means that featureCounts successfully assigned a fragment to an annotated gene under your chosen settings. However, `Assigned` does not mean the fragment uniquely identifies its gene of origin. It passed featureCounts' alignment and assignment criteria — including the default exclusion of multi-mapping reads — but a read can still originate from a paralog or pseudogene with identical sequence.  
 
-It does not mean that every fragment in this category represents a uniquely mapped read in every possible sense. It means the fragment passed the alignment and assignment criteria, including the default exclusion of multi-mapping reads.
   
 <br>
 
@@ -2146,6 +2152,7 @@ See:
 │       ├── gencode.v38.annotation.genepred
 │       ├── gencode.v38.annotation.gtf.gz
 │       ├── gencode.v38.annotation.nochr.bed
+│       ├── gencode.v38.annotation.nochr.clean.bed
 │       └── gencode.v38.annotation.nochr.gtf.gz
 └── scripts
     ├── RNA1_environment.yml
@@ -2162,9 +2169,9 @@ See:
 
 <br>
 
-If you have reached the end of **PART II**, I congratulate you!!  
-I hope very soon I will have prepared the same analysis written in Nextflow, also in three parts. 
+If you have reached the end of **Part II**, I congratulate you!!  
+A Nextflow version of the same analysis, also in three parts, is planned.  
 
-Go back to the top of 👉 [Part I – Setup & data preparation](README_Part1-3_setup_bulkrnaseq.md#part-i--setup--data-preparation)
+Go back to the top of 👉 [Part II – Preprocessing & Secondary analysis](README_Part2-3_preprocess_secanalysis_bulkrnaseq.md#part-ii--preprocessing--secondary-analysis)
 
 Go to the main page 👉 [Bulk RNA-seq Tutorial](README.md)
