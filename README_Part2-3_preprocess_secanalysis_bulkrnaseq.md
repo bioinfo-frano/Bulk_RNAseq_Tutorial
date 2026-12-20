@@ -2171,7 +2171,7 @@ See:
 
 <br>
 
-## Visualization (IGV)
+## Visualization
 
 <br>
 
