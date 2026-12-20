@@ -12,6 +12,8 @@
       - [Interpreting alignment and duplicate reports](#interpreting-alignment-and-duplicate-reports)
     - [2. Determination of strandedness](#2-determination-of-strandedness)  
     - [3. featureCounts: Gene-level paired-end read quantification](#3-featurecounts-gene-level-paired-end-read-quantification)  
+- [Visualization](#visualization)  
+
 
 ## Introduction
 
